@@ -1,0 +1,28 @@
+# Core numerical & image processing
+numpy>=1.24.0,<2.0.0
+opencv-python-headless>=4.8.0,<4.11.0
+
+# PDF handling (PyMuPDF)
+pymupdf>=1.24.0,<2.0.0
+
+# OCR (CPU build recommended for hackathon laptops; pin to 2.x API for stability)
+paddlepaddle>=2.6.1,<2.7.0
+paddleocr>=2.7.3,<2.10.0
+
+# Schema validation
+pydantic>=2.6.0,<3.0.0
+
+# Backend API
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.29.0,<1.0.0
+python-multipart>=0.0.9,<1.0.0
+
+# Frontend demo UI
+streamlit>=1.32.0,<2.0.0
+
+# Evaluation & reporting
+pandas>=2.1.0,<3.0.0
+
+# Testing
+pytest>=8.0.0,<9.0.0
+httpx>=0.27.0,<1.0.0
