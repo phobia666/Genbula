@@ -13,17 +13,23 @@ from veridoc.evaluation import (
     ITEMS_COMPARISON_RULE,
     build_field_summary_dataframe,
     compare_modes,
+    discover_raw_samples,
     evaluate_mode,
     export_all_reports,
     export_comparison_report,
     export_evaluation_report,
+    load_ground_truth,
+    main as evaluation_main,
+    run_batch_evaluation,
 )
 from veridoc.schemas import (
     ComparisonReport,
     EvaluationReport,
     ExecutionMode,
     ExtractedDocument,
+    InputType,
     LineItem,
+    PipelineResult,
 )
 
 
@@ -370,3 +376,192 @@ def test_export_reports_json_and_csv_roundtrip(tmp_path: Path) -> None:
         "field_summary",
     }
     assert all(path.exists() for path in all_paths.values())
+
+
+class _FakeBatchPipeline:
+    """Mock pipeline for batch CLI tests."""
+
+    def __init__(
+        self,
+        baseline_map: dict[str, ExtractedDocument] | None = None,
+        improved_map: dict[str, ExtractedDocument] | None = None,
+        exc: Exception | None = None,
+    ) -> None:
+        self.baseline_map = baseline_map or {}
+        self.improved_map = improved_map or {}
+        self.exc = exc
+        self.calls: list[tuple[int, str, ExecutionMode]] = []
+
+    def run(
+        self,
+        file_path: Path,
+        mode: ExecutionMode = ExecutionMode.BASELINE,
+    ) -> PipelineResult:
+        self.calls.append((id(self), file_path.stem, mode))
+        if self.exc is not None:
+            raise self.exc
+        source_map = self.baseline_map if mode == ExecutionMode.BASELINE else self.improved_map
+        doc = source_map[file_path.stem]
+        return PipelineResult(
+            document_id=file_path.stem,
+            source_filename=file_path.name,
+            mode=mode,
+            input_type=InputType.PDF if file_path.suffix.lower() == ".pdf" else InputType.IMAGE,
+            page_count=1,
+            ocr_mean_confidence=0.9,
+            extracted=doc,
+            missing_fields=[],
+            warnings=[],
+            processing_time_ms=5.0,
+            preprocessing_applied=["grayscale"] if mode == ExecutionMode.IMPROVED else [],
+        )
+
+
+def _setup_batch_dirs(tmp_path: Path) -> tuple[Path, Path, Path, dict[str, ExtractedDocument]]:
+    raw_dir = tmp_path / "raw"
+    gt_dir = tmp_path / "ground_truth"
+    out_dir = tmp_path / "outputs"
+    (raw_dir / "clean").mkdir(parents=True)
+    (raw_dir / "noisy").mkdir(parents=True)
+    gt_dir.mkdir(parents=True)
+
+    (raw_dir / "clean" / "doc_a.png").write_bytes(b"fake-a")
+    (raw_dir / "noisy" / "doc_b.jpg").write_bytes(b"fake-b")
+    (raw_dir / "clean" / ".gitkeep").write_text("", encoding="utf-8")
+
+    gt_docs = {
+        "doc_a": _make_doc(merchant="Store A", total=100.0),
+        "doc_b": _make_doc(merchant="Store B", total=200.0),
+    }
+    for doc_id, doc in gt_docs.items():
+        (gt_dir / f"{doc_id}.json").write_text(doc.model_dump_json(indent=2), encoding="utf-8")
+    return raw_dir, gt_dir, out_dir, gt_docs
+
+
+def test_run_batch_evaluation_happy_path_exports_all_reports(tmp_path: Path) -> None:
+    raw_dir, gt_dir, out_dir, gt_docs = _setup_batch_dirs(tmp_path)
+    base_map = {
+        "doc_a": _make_doc(merchant="Store A", total=None),
+        "doc_b": _make_doc(merchant="Store B", total=200.0),
+    }
+    fake_pipeline = _FakeBatchPipeline(baseline_map=base_map, improved_map=gt_docs)
+
+    comparison = run_batch_evaluation(
+        raw_dir=raw_dir,
+        ground_truth_dir=gt_dir,
+        output_dir=out_dir,
+        pipeline=fake_pipeline,
+    )
+
+    assert comparison.baseline.total_documents == 2
+    assert comparison.baseline.exact_match_accuracy == 0.5
+    assert comparison.improved.exact_match_accuracy == 1.0
+    assert comparison.exact_match_delta == 0.5
+    assert len(fake_pipeline.calls) == 4
+    assert len({call[0] for call in fake_pipeline.calls}) == 1
+    assert (out_dir / "evaluation_baseline.json").exists()
+    assert (out_dir / "evaluation_improved.json").exists()
+    assert (out_dir / "comparison_report.json").exists()
+    assert (out_dir / "field_summary.csv").exists()
+
+    reloaded = ComparisonReport.model_validate_json(
+        (out_dir / "comparison_report.json").read_text(encoding="utf-8")
+    )
+    assert reloaded.exact_match_delta == 0.5
+    df = pd.read_csv(out_dir / "field_summary.csv")
+    assert list(df["field_name"]) == [*EVALUATED_FIELDS, "exact_match"]
+
+
+def test_cli_missing_ground_truth_exits_nonzero_and_writes_no_report(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    raw_dir, gt_dir, out_dir, _ = _setup_batch_dirs(tmp_path)
+    (gt_dir / "doc_b.json").unlink()
+
+    fake_pipeline = _FakeBatchPipeline()
+    monkeypatch.setattr("veridoc.pipeline.VeriDocPipeline", lambda: fake_pipeline)
+
+    exit_code = evaluation_main(
+        ["--raw-dir", str(raw_dir), "--ground-truth-dir", str(gt_dir), "--output-dir", str(out_dir)]
+    )
+    captured = capsys.readouterr()
+
+    assert exit_code == 1
+    assert "doc_b.json" in captured.err
+    assert fake_pipeline.calls == []
+    assert not out_dir.exists()
+
+
+def test_cli_not_implemented_and_unexpected_errors_write_no_report(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    raw_dir, gt_dir, out_dir, _ = _setup_batch_dirs(tmp_path)
+
+    not_ready = _FakeBatchPipeline(exc=NotImplementedError("M1-01: load_document not ready."))
+    monkeypatch.setattr("veridoc.pipeline.VeriDocPipeline", lambda: not_ready)
+    code_1 = evaluation_main(
+        ["--raw-dir", str(raw_dir), "--ground-truth-dir", str(gt_dir), "--output-dir", str(out_dir)]
+    )
+    err_1 = capsys.readouterr().err
+    assert code_1 == 1
+    assert "not ready" in err_1.lower()
+    assert not out_dir.exists()
+
+    boom = _FakeBatchPipeline(exc=RuntimeError("secret boom at C:\\internal\\file.png"))
+    monkeypatch.setattr("veridoc.pipeline.VeriDocPipeline", lambda: boom)
+    code_2 = evaluation_main(
+        ["--raw-dir", str(raw_dir), "--ground-truth-dir", str(gt_dir), "--output-dir", str(out_dir)]
+    )
+    err_2 = capsys.readouterr().err
+    assert code_2 == 1
+    assert "unexpected failure" in err_2.lower()
+    assert "C:\\internal" not in err_2
+    assert "Traceback" not in err_2
+    assert not out_dir.exists()
+
+
+def test_discover_and_ground_truth_edge_errors(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="Raw dataset directory"):
+        discover_raw_samples(tmp_path / "does_not_exist")
+
+    empty_raw = tmp_path / "empty_raw"
+    empty_raw.mkdir()
+    with pytest.raises(ValueError, match="No supported"):
+        discover_raw_samples(empty_raw)
+
+    dup_raw = tmp_path / "dup_raw"
+    (dup_raw / "clean").mkdir(parents=True)
+    (dup_raw / "noisy").mkdir(parents=True)
+    (dup_raw / "clean" / "same.png").write_bytes(b"1")
+    (dup_raw / "noisy" / "same.png").write_bytes(b"2")
+    with pytest.raises(ValueError, match="Duplicate document stems"):
+        discover_raw_samples(dup_raw)
+
+    raw_dir, gt_dir, _, _ = _setup_batch_dirs(tmp_path / "bad_gt")
+    (gt_dir / "doc_a.json").write_text('{"total": -5}', encoding="utf-8")
+    samples = discover_raw_samples(raw_dir)
+    with pytest.raises(ValueError, match="Invalid ground-truth JSON"):
+        load_ground_truth(samples, gt_dir)
+
+
+def test_cli_happy_path_stdout_summary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    raw_dir, gt_dir, out_dir, gt_docs = _setup_batch_dirs(tmp_path)
+    fake_pipeline = _FakeBatchPipeline(baseline_map=gt_docs, improved_map=gt_docs)
+    monkeypatch.setattr("veridoc.pipeline.VeriDocPipeline", lambda: fake_pipeline)
+
+    exit_code = evaluation_main(
+        ["--raw-dir", str(raw_dir), "--ground-truth-dir", str(gt_dir), "--output-dir", str(out_dir)]
+    )
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "Evaluated 2 document(s)." in out
+    assert (out_dir / "comparison_report.json").exists()
+    assert (out_dir / "field_summary.csv").exists()

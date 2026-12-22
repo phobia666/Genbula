@@ -23,13 +23,18 @@ Implements fair comparison scoring rules from SPEC.md Section 9:
 
 from __future__ import annotations
 
+import argparse
 import logging
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
 import pandas as pd
+from pydantic import ValidationError
 
+from veridoc.ingestion import SUPPORTED_EXTENSIONS
+from veridoc.interfaces import PipelineProtocol
 from veridoc.schemas import (
     ComparisonReport,
     EvaluationReport,
@@ -52,6 +57,8 @@ EVALUATED_FIELDS: tuple[str, ...] = (
 )
 NUMERIC_TOLERANCE: float = 0.01
 ITEMS_COMPARISON_RULE: str = "sorted_by_normalized_name"
+DEFAULT_RAW_DIR: Path = Path("data") / "raw"
+DEFAULT_GROUND_TRUTH_DIR: Path = Path("data") / "ground_truth"
 DEFAULT_OUTPUT_DIR: Path = Path("data") / "outputs"
 
 
@@ -427,3 +434,218 @@ def export_all_reports(
         "comparison_report": comparison_path,
         "field_summary": csv_path,
     }
+
+
+def discover_raw_samples(raw_dir: Path = DEFAULT_RAW_DIR) -> list[Path]:
+    """Recursively discover supported input files under ``raw_dir``.
+
+    Args:
+        raw_dir: Root directory containing raw invoice/receipt samples.
+
+    Returns:
+        Sorted list of Paths whose lowercase suffix is in ``SUPPORTED_EXTENSIONS``.
+
+    Raises:
+        FileNotFoundError: If ``raw_dir`` does not exist or is not a directory.
+        ValueError: If no supported samples exist or two samples share a stem.
+    """
+    if not raw_dir.exists() or not raw_dir.is_dir():
+        raise FileNotFoundError(f"Raw dataset directory not found: '{raw_dir}'.")
+
+    samples = sorted(
+        (
+            path
+            for path in raw_dir.rglob("*")
+            if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
+        ),
+        key=lambda p: p.as_posix(),
+    )
+    if not samples:
+        raise ValueError(f"No supported invoice/receipt samples found in '{raw_dir}'.")
+
+    seen: dict[str, Path] = {}
+    duplicates: list[str] = []
+    for path in samples:
+        if path.stem in seen:
+            duplicates.append(f"{path.stem} ({seen[path.stem]}, {path})")
+        else:
+            seen[path.stem] = path
+    if duplicates:
+        raise ValueError(
+            "Duplicate document stems found under raw directory (would collide on "
+            "ground-truth JSON lookup): " + "; ".join(duplicates)
+        )
+
+    return samples
+
+
+def load_ground_truth(
+    sample_paths: list[Path],
+    ground_truth_dir: Path = DEFAULT_GROUND_TRUTH_DIR,
+) -> dict[str, ExtractedDocument]:
+    """Load and validate ground-truth JSON files for every discovered sample.
+
+    Checks all expected files upfront so batch evaluation fails fast before
+    running OCR or writing any report files.
+
+    Args:
+        sample_paths: Discovered raw sample file paths.
+        ground_truth_dir: Directory containing ``<sample_stem>.json`` files.
+
+    Returns:
+        Mapping of ``document_id`` (file stem) -> validated ``ExtractedDocument``.
+
+    Raises:
+        FileNotFoundError: If ``ground_truth_dir`` or any expected JSON is missing.
+        ValueError: If a ground-truth file cannot be read or fails schema validation.
+    """
+    if not ground_truth_dir.exists() or not ground_truth_dir.is_dir():
+        raise FileNotFoundError(
+            f"Ground-truth directory not found: '{ground_truth_dir}'."
+        )
+
+    missing: list[str] = []
+    for sample_path in sample_paths:
+        gt_path = ground_truth_dir / f"{sample_path.stem}.json"
+        if not gt_path.exists():
+            missing.append(gt_path.name)
+    if missing:
+        preview = ", ".join(missing[:10])
+        suffix = f" (+{len(missing) - 10} more)" if len(missing) > 10 else ""
+        raise FileNotFoundError(
+            f"Missing ground-truth JSON for {len(missing)} sample(s) in "
+            f"'{ground_truth_dir}': {preview}{suffix}."
+        )
+
+    ground_truth: dict[str, ExtractedDocument] = {}
+    for sample_path in sample_paths:
+        gt_path = ground_truth_dir / f"{sample_path.stem}.json"
+        try:
+            raw_json = gt_path.read_text(encoding="utf-8")
+            ground_truth[sample_path.stem] = ExtractedDocument.model_validate_json(raw_json)
+        except (OSError, ValidationError) as exc:
+            raise ValueError(
+                f"Invalid ground-truth JSON at '{gt_path}': {exc}"
+            ) from exc
+
+    return ground_truth
+
+
+def run_batch_evaluation(
+    raw_dir: Path = DEFAULT_RAW_DIR,
+    ground_truth_dir: Path = DEFAULT_GROUND_TRUTH_DIR,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+    pipeline: Optional[PipelineProtocol] = None,
+) -> ComparisonReport:
+    """Evaluate all samples in ``raw_dir`` in both modes and export reports.
+
+    Validates all ground-truth files before running OCR and only writes output
+    files after every sample finishes in both Baseline and Improved modes.
+
+    Args:
+        raw_dir: Root directory containing raw sample files.
+        ground_truth_dir: Directory containing matching ``<stem>.json`` files.
+        output_dir: Directory where JSON and CSV reports will be written.
+        pipeline: Optional pre-built pipeline instance (for tests or reuse).
+
+    Returns:
+        ComparisonReport comparing Baseline vs. Improved across the dataset.
+    """
+    sample_paths = discover_raw_samples(raw_dir)
+    ground_truth = load_ground_truth(sample_paths, ground_truth_dir)
+
+    if pipeline is None:
+        from veridoc.pipeline import VeriDocPipeline
+
+        active_pipeline: PipelineProtocol = VeriDocPipeline()
+    else:
+        active_pipeline = pipeline
+
+    baseline_preds: dict[str, ExtractedDocument] = {}
+    improved_preds: dict[str, ExtractedDocument] = {}
+
+    for sample_path in sample_paths:
+        doc_id = sample_path.stem
+        base_res = active_pipeline.run(sample_path, mode=ExecutionMode.BASELINE)
+        imp_res = active_pipeline.run(sample_path, mode=ExecutionMode.IMPROVED)
+        baseline_preds[doc_id] = base_res.extracted
+        improved_preds[doc_id] = imp_res.extracted
+
+    baseline_report = evaluate_mode(baseline_preds, ground_truth, ExecutionMode.BASELINE)
+    improved_report = evaluate_mode(improved_preds, ground_truth, ExecutionMode.IMPROVED)
+    comparison = compare_modes(baseline_report, improved_report)
+
+    export_all_reports(comparison, output_dir)
+    return comparison
+
+
+def _build_cli_parser() -> argparse.ArgumentParser:
+    """Create the argument parser for ``python -m veridoc.evaluation``."""
+    parser = argparse.ArgumentParser(
+        prog="python -m veridoc.evaluation",
+        description=(
+            "Evaluate all raw samples in both baseline and improved modes and "
+            "export comparison_report.json and field_summary.csv."
+        ),
+    )
+    parser.add_argument(
+        "--raw-dir",
+        type=Path,
+        default=DEFAULT_RAW_DIR,
+        help="Root directory of raw invoice/receipt samples (default: data/raw).",
+    )
+    parser.add_argument(
+        "--ground-truth-dir",
+        type=Path,
+        default=DEFAULT_GROUND_TRUTH_DIR,
+        help="Directory of ground-truth JSON files (default: data/ground_truth).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=DEFAULT_OUTPUT_DIR,
+        help="Directory for generated JSON/CSV reports (default: data/outputs).",
+    )
+    return parser
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    """CLI entrypoint for running batch Baseline vs. Improved evaluation."""
+    args = _build_cli_parser().parse_args(argv)
+
+    try:
+        comparison = run_batch_evaluation(
+            raw_dir=args.raw_dir,
+            ground_truth_dir=args.ground_truth_dir,
+            output_dir=args.output_dir,
+        )
+    except NotImplementedError as exc:
+        sys.stderr.write(
+            f"Error: Pipeline modules are not ready yet ({exc}). No report written.\n"
+        )
+        return 1
+    except (FileNotFoundError, ValueError) as exc:
+        sys.stderr.write(f"Error: {exc} No report written.\n")
+        return 1
+    except Exception:
+        logger.exception("Unexpected error during batch evaluation.")
+        sys.stderr.write(
+            "Error: Unexpected failure during batch evaluation. "
+            "Check logs for details. No report written.\n"
+        )
+        return 1
+
+    sys.stdout.write(
+        f"Evaluated {comparison.baseline.total_documents} document(s).\n"
+        f"Baseline exact match: {comparison.baseline.exact_match_accuracy * 100:.1f}% "
+        f"(missing rate: {comparison.baseline.missing_field_rate * 100:.1f}%)\n"
+        f"Improved exact match: {comparison.improved.exact_match_accuracy * 100:.1f}% "
+        f"(missing rate: {comparison.improved.missing_field_rate * 100:.1f}%)\n"
+        f"Exact-match delta: {comparison.exact_match_delta * 100:+.1f}%\n"
+        f"Reports written to: {args.output_dir}\n"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
