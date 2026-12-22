@@ -1,0 +1,35 @@
+{
+  "merchant": "Pinewood Hardware Co.",
+  "invoice_number": "PW-618",
+  "date": "2026-09-15",
+  "items": [
+    {
+      "name": "Wood Screws Box (100ct)",
+      "quantity": 2.0,
+      "price": 14.0
+    },
+    {
+      "name": "Measuring Tape 5m",
+      "quantity": 1.0,
+      "price": 11.5
+    },
+    {
+      "name": "Masking Tape Roll",
+      "quantity": 3.0,
+      "price": 12.0
+    },
+    {
+      "name": "Utility Knife",
+      "quantity": 1.0,
+      "price": 8.75
+    },
+    {
+      "name": "Sandpaper Assortment",
+      "quantity": 2.0,
+      "price": 9.5
+    }
+  ],
+  "subtotal": 55.75,
+  "tax": 4.46,
+  "total": 60.21
+}

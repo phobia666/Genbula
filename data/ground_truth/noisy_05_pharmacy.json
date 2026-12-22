@@ -1,0 +1,30 @@
+{
+  "merchant": "MediTrust Chemists",
+  "invoice_number": "MT-7710",
+  "date": null,
+  "items": [
+    {
+      "name": "Electrolyte Sachet Box",
+      "quantity": 1.0,
+      "price": 150.0
+    },
+    {
+      "name": "Cough Syrup 120ml",
+      "quantity": 1.0,
+      "price": 118.0
+    },
+    {
+      "name": "Surgical Mask Pack 20s",
+      "quantity": 2.0,
+      "price": 160.0
+    },
+    {
+      "name": "Hand Sanitizer 250ml",
+      "quantity": 1.0,
+      "price": 95.0
+    }
+  ],
+  "subtotal": 523.0,
+  "tax": 26.15,
+  "total": 549.15
+}
