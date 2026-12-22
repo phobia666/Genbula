@@ -1,0 +1,30 @@
+{
+  "merchant": "CityCare Pharmacy",
+  "invoice_number": "CC-9914",
+  "date": "2026-10-14",
+  "items": [
+    {
+      "name": "Vitamin D3 Tablets",
+      "quantity": 1.0,
+      "price": 240.0
+    },
+    {
+      "name": "Antiseptic Solution 100ml",
+      "quantity": 2.0,
+      "price": 170.0
+    },
+    {
+      "name": "Digital Thermometer",
+      "quantity": 1.0,
+      "price": 320.0
+    },
+    {
+      "name": "Bandage Roll Pack",
+      "quantity": 3.0,
+      "price": 120.0
+    }
+  ],
+  "subtotal": null,
+  "tax": 42.5,
+  "total": 892.5
+}

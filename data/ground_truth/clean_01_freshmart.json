@@ -1,0 +1,30 @@
+{
+  "merchant": "FRESHMART NEIGHBORHOOD GROCERY",
+  "invoice_number": "FM-2026-0101",
+  "date": "2026-12-10",
+  "items": [
+    {
+      "name": "Whole Milk 1L",
+      "quantity": 2.0,
+      "price": 7.0
+    },
+    {
+      "name": "Sourdough Loaf",
+      "quantity": 1.0,
+      "price": 5.5
+    },
+    {
+      "name": "Free-Range Eggs 12pk",
+      "quantity": 1.0,
+      "price": 6.25
+    },
+    {
+      "name": "Organic Apples",
+      "quantity": 3.0,
+      "price": 4.5
+    }
+  ],
+  "subtotal": 23.25,
+  "tax": 1.86,
+  "total": 25.11
+}

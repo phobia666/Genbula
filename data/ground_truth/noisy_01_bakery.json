@@ -1,0 +1,30 @@
+{
+  "merchant": "GOLDEN CRUST BAKERY",
+  "invoice_number": "GC-2026-082",
+  "date": "2026-10-22",
+  "items": [
+    {
+      "name": "Multigrain Bread",
+      "quantity": 2.0,
+      "price": 8.5
+    },
+    {
+      "name": "Cinnamon Roll",
+      "quantity": 3.0,
+      "price": 9.75
+    },
+    {
+      "name": "Lemon Tart Slice",
+      "quantity": 1.0,
+      "price": 4.25
+    },
+    {
+      "name": "Hot Chocolate",
+      "quantity": 1.0,
+      "price": 3.5
+    }
+  ],
+  "subtotal": 26.0,
+  "tax": 2.08,
+  "total": 28.08
+}

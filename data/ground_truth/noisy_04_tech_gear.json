@@ -1,0 +1,30 @@
+{
+  "merchant": "PixelCraft Computer Supplies",
+  "invoice_number": "PC-4402",
+  "date": "2026-11-02",
+  "items": [
+    {
+      "name": "USB-C Braided Cable 2m",
+      "quantity": 2.0,
+      "price": 28.0
+    },
+    {
+      "name": "Wireless Optical Mouse",
+      "quantity": 1.0,
+      "price": 34.5
+    },
+    {
+      "name": "Laptop Cleaning Kit",
+      "quantity": 1.0,
+      "price": 12.5
+    },
+    {
+      "name": "HDMI Adapter 4K",
+      "quantity": 1.0,
+      "price": 22.0
+    }
+  ],
+  "subtotal": null,
+  "tax": 7.76,
+  "total": 104.76
+}

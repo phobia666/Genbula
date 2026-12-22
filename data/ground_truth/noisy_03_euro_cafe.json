@@ -1,0 +1,25 @@
+{
+  "merchant": "Cafe Meridian",
+  "invoice_number": "CM-519",
+  "date": "2026-10-07",
+  "items": [
+    {
+      "name": "Espresso Double",
+      "quantity": 2.0,
+      "price": 6.4
+    },
+    {
+      "name": "Panini Caprese",
+      "quantity": 1.0,
+      "price": 7.8
+    },
+    {
+      "name": "Orange Juice Fresh",
+      "quantity": 2.0,
+      "price": 7.0
+    }
+  ],
+  "subtotal": 21.2,
+  "tax": null,
+  "total": 21.2
+}

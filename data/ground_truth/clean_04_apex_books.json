@@ -1,0 +1,25 @@
+{
+  "merchant": "Apex Academic Books",
+  "invoice_number": null,
+  "date": "2026-12-05",
+  "items": [
+    {
+      "name": "Linear Algebra Workbook",
+      "quantity": 2.0,
+      "price": 48.0
+    },
+    {
+      "name": "Graph Paper Notebook A4",
+      "quantity": 3.0,
+      "price": 18.0
+    },
+    {
+      "name": "Archival Ink Pen Set",
+      "quantity": 1.0,
+      "price": 14.5
+    }
+  ],
+  "subtotal": 80.5,
+  "tax": 6.44,
+  "total": 86.94
+}

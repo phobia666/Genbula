@@ -1,0 +1,30 @@
+{
+  "merchant": "Bistro Luna Cafe",
+  "invoice_number": "BL-0482",
+  "date": "2026-11-18",
+  "items": [
+    {
+      "name": "Cappuccino",
+      "quantity": 2.0,
+      "price": 7.6
+    },
+    {
+      "name": "Almond Croissant",
+      "quantity": 2.0,
+      "price": 6.8
+    },
+    {
+      "name": "Avocado Toast",
+      "quantity": 1.0,
+      "price": 9.5
+    },
+    {
+      "name": "Sparkling Water",
+      "quantity": 1.0,
+      "price": 2.9
+    }
+  ],
+  "subtotal": 26.8,
+  "tax": null,
+  "total": 26.8
+}

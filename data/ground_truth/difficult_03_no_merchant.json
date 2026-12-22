@@ -1,0 +1,9 @@
+{
+  "merchant": null,
+  "invoice_number": "PAY-8821",
+  "date": "2026-09-22",
+  "items": [],
+  "subtotal": 150.0,
+  "tax": 30.0,
+  "total": 180.0
+}

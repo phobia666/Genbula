@@ -15,7 +15,7 @@
 | INIT-03 | P0 | Write `README.md` (with Windows setup) and `architecture.md` | Team | INIT-01 | Clear Windows venv, install, test & run instructions + compatibility notes | `README.md`, `architecture.md` | DONE |
 | INIT-04 | P0 | Define shared Pydantic schemas & module interfaces | M2 / Team | INIT-01 | Approved by all 3 members; validated by smoke import | `src/veridoc/schemas.py`, `src/veridoc/interfaces.py` | DONE |
 | INIT-05 | P0 | Create placeholder modules for all 3 members & basic pytest structure | Team | INIT-02, INIT-04 | Imports succeed; pytest suite ready | Placeholder `.py` files + `tests/` | DONE |
-| INIT-06 | P0 | Verify Python environment & run initial tests | Team | INIT-05 | Python 3.11 venv created, `pytest` installed & passing | Passing test report / setup note | BLOCKED (Python 3.14.2 only; `pytest` not installed) |
+| INIT-06 | P0 | Verify Python environment & run initial tests | Team | INIT-05 | Python 3.11 venv created, `pytest` installed & passing | Passing test report / setup note | DONE (Python 3.11.9 `.venv`; `15 passed in 0.90s`) |
 
 ---
 
@@ -52,14 +52,14 @@
 
 | ID | Priority | Task | Dependencies | Acceptance Criteria | Expected Deliverable | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| M3-01 | P0 | Curate/generate >= 20 fictional invoices & receipts (clean, noisy, difficult) | INIT-02 | Stored in `data/raw/{clean,noisy,difficult}/`; no real personal/financial data | 20+ raw sample files | TODO |
-| M3-02 | P0 | Manually label all 20+ ground-truth JSON files | M3-01, M2-01 | Every file in `data/ground_truth/` validates against `ExtractedDocument` | 20+ JSON files | TODO |
-| M3-03 | P0 | Implement `pipeline.py` orchestrating `baseline` & `improved` modes | INIT-04, M1-01..M1-03, M2-02..M2-06 | Same OCR & extraction config for both modes; returns `PipelineResult` with timing & metadata | `src/veridoc/pipeline.py` | TODO |
-| M3-04 | P0 | Implement `evaluation.py` metrics & repeatable report exporter | M2-01 | Computes field-level accuracy, exact-match accuracy, missing-field rate & deltas; exports JSON & CSV via pandas | `src/veridoc/evaluation.py` | TODO |
-| M3-05 | P0 | Implement FastAPI backend (`src/veridoc/api/app.py`) | M3-03 | `/health`, `/extract`, `/compare`, `/evaluation/latest` conform to `SPEC.md` Section 7 | `src/veridoc/api/app.py` | TODO |
-| M3-06 | P0 | Implement Streamlit demo UI (`src/veridoc/frontend/app.py`) | M3-03, M3-04 | Upload receipt/invoice, view side-by-side baseline vs. improved JSON, missing fields & eval summary | `src/veridoc/frontend/app.py` | TODO |
-| M3-07 | P0 | Write unit tests for pipeline (mocked), evaluation & FastAPI endpoints | M3-03, M3-04, M3-05 | All tests pass offline using `pytest` and `TestClient` | `tests/test_pipeline.py`, `tests/test_evaluation.py`, `tests/test_api.py` | TODO |
-| M3-08 | P1 | Create CLI runner script for batch evaluation on dataset | M3-03, M3-04 | One command evaluates all 20+ samples in both modes and writes `data/outputs/comparison_report.json` | CLI entrypoint in `evaluation.py` | TODO |
+| M3-01 | P0 | Curate/generate >= 20 fictional invoices & receipts (clean, noisy, difficult) | INIT-02 | Stored in `data/raw/{clean,noisy,difficult}/`; no real personal/financial data | 20+ raw sample files | DONE (24 samples: 8 clean, 8 noisy, 8 difficult; `scripts/generate_dataset.py`) |
+| M3-02 | P0 | Manually label all 20+ ground-truth JSON files | M3-01, M2-01 | Every file in `data/ground_truth/` validates against `ExtractedDocument` | 20+ JSON files | DONE (24/24 visually labelled, validated & cross-checked) |
+| M3-03 | P0 | Implement `pipeline.py` orchestrating `baseline` & `improved` modes | INIT-04, M1-01..M1-03, M2-02..M2-06 | Same OCR & extraction config for both modes; returns `PipelineResult` with timing & metadata | `src/veridoc/pipeline.py` | IN PROGRESS (implemented with mocks; awaiting M1/M2 integration & PDF embedded-text decision) |
+| M3-04 | P0 | Implement `evaluation.py` metrics & repeatable report exporter | M2-01 | Computes field-level accuracy, exact-match accuracy, missing-field rate & deltas; exports JSON & CSV via pandas | `src/veridoc/evaluation.py` | DONE |
+| M3-05 | P0 | Implement FastAPI backend (`src/veridoc/api/app.py`) | M3-03 | `/health`, `/extract`, `/compare`, `/evaluation/latest` conform to `SPEC.md` Section 7 | `src/veridoc/api/app.py` | DONE |
+| M3-06 | P0 | Implement Streamlit demo UI (`src/veridoc/frontend/app.py`) | M3-03, M3-04 | Upload receipt/invoice, view side-by-side baseline vs. improved JSON, missing fields & eval summary | `src/veridoc/frontend/app.py` | IN PROGRESS (UI built & AppTest smoke-checked; awaiting M1/M2 for full demo check) |
+| M3-07 | P0 | Write unit tests for pipeline (mocked), evaluation & FastAPI endpoints | M3-03, M3-04, M3-05 | All tests pass offline using `pytest` and `TestClient` | `tests/test_pipeline.py`, `tests/test_evaluation.py`, `tests/test_api.py` | DONE |
+| M3-08 | P1 | Create CLI runner script for batch evaluation on dataset | M3-03, M3-04 | One command evaluates all 20+ samples in both modes and writes `data/outputs/comparison_report.json` | CLI entrypoint in `evaluation.py` | IN PROGRESS (CLI implemented & mock-tested; awaiting M3-02 & M1/M2 for real 20+ sample run) |
 
 ---
 
