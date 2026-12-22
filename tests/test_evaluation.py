@@ -229,6 +229,61 @@ def test_evaluate_mode_rejects_mismatched_document_ids() -> None:
     with pytest.raises(ValueError, match="must match exactly"):
         evaluate_mode(pred, gt, ExecutionMode.BASELINE)
 
+    # Missing-only prediction ID
+    with pytest.raises(ValueError, match="missing prediction"):
+        evaluate_mode({"doc_1": _make_doc()}, gt, ExecutionMode.BASELINE)
+
+    # Extra-only prediction ID
+    with pytest.raises(ValueError, match="unexpected prediction"):
+        evaluate_mode(
+            {"doc_1": _make_doc(), "doc_2": _make_doc(), "doc_3": _make_doc()},
+            gt,
+            ExecutionMode.BASELINE,
+        )
+
+
+def test_items_length_mismatch_not_counted_as_missing() -> None:
+    gt = {"doc_1": _make_doc()}  # 2 items
+    pred = {
+        "doc_1": _make_doc(
+            items=[LineItem(name="Whole Milk 1L", quantity=2.0, price=120.0)]
+        )
+    }
+
+    report = evaluate_mode(pred, gt, ExecutionMode.BASELINE)
+
+    assert report.field_metrics["items"].correct == 0
+    assert report.field_metrics["items"].missing == 0
+    assert report.exact_match_accuracy == 0.0
+
+
+def test_optional_item_and_scalar_null_vs_non_null_handling() -> None:
+    gt_match = {
+        "doc_1": _make_doc(
+            items=[LineItem(name="Service Fee", quantity=None, price=None)],
+            tax=None,
+        )
+    }
+    pred_match = {
+        "doc_1": _make_doc(
+            items=[LineItem(name="service fee", quantity=None, price=None)],
+            tax=None,
+        )
+    }
+    assert evaluate_mode(pred_match, gt_match, ExecutionMode.IMPROVED).exact_match_accuracy == 1.0
+
+    pred_mismatch = {
+        "doc_1": _make_doc(
+            items=[LineItem(name="Service Fee", quantity=1.0, price=None)],
+            tax=5.0,
+        )
+    }
+    report = evaluate_mode(pred_mismatch, gt_match, ExecutionMode.BASELINE)
+    assert report.field_metrics["items"].correct == 0
+    assert report.field_metrics["items"].missing == 0
+    assert report.field_metrics["tax"].correct == 0
+    assert report.field_metrics["tax"].missing == 0
+
 
 def test_compare_modes_computes_exact_deltas() -> None:
     gt = {

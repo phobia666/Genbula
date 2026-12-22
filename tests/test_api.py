@@ -251,3 +251,62 @@ def test_evaluation_latest_404_200_and_500(
     assert resp_500.status_code == 500
     assert str(tmp_path) not in resp_500.json()["detail"]
     assert "Traceback" not in resp_500.json()["detail"]
+
+    # Valid JSON failing ComparisonReport schema validation also returns 500 without leak
+    missing_path.write_text('{"foo": "bar"}', encoding="utf-8")
+    resp_schema_500 = client.get("/evaluation/latest")
+    assert resp_schema_500.status_code == 500
+    assert str(tmp_path) not in resp_schema_500.json()["detail"]
+    assert "Traceback" not in resp_schema_500.json()["detail"]
+
+
+def test_compare_empty_and_corrupt_422_and_filename_edge_cases(
+    client: TestClient,
+) -> None:
+    fake_empty = FakePipeline()
+    app.dependency_overrides[get_pipeline] = lambda: fake_empty
+
+    resp_empty = client.post(
+        "/compare",
+        files={"file": ("empty.png", b"", "image/png")},
+    )
+    assert resp_empty.status_code == 400
+    assert "empty" in resp_empty.json()["detail"].lower()
+
+    resp_no_ext = client.post(
+        "/extract",
+        files={"file": ("receipt", b"data", "application/octet-stream")},
+    )
+    assert resp_no_ext.status_code == 400
+
+    resp_stemless = client.post(
+        "/extract",
+        files={"file": (".png", b"data", "image/png")},
+    )
+    assert resp_stemless.status_code == 400
+    assert fake_empty.calls == []
+
+    # Path traversal filename must be sanitized inside temporary directory
+    resp_traversal = client.post(
+        "/extract",
+        files={"file": ("../../evil.png", b"fake-png", "image/png")},
+    )
+    assert resp_traversal.status_code == 200
+    saved_path = fake_empty.calls[0][0]
+    assert saved_path.name == "evil.png"
+    assert not saved_path.exists()
+    assert not saved_path.parent.exists()
+
+    # Corrupted upload during /compare returns 422 without leaking temp path
+    fake_corrupt = FakePipeline(exc=ValueError("bad pdf at C:\\secret\\tmp\\y.pdf"))
+    app.dependency_overrides[get_pipeline] = lambda: fake_corrupt
+
+    resp_422 = client.post(
+        "/compare",
+        files={"file": ("corrupt.pdf", b"not-a-pdf", "application/pdf")},
+    )
+    assert resp_422.status_code == 422
+    detail = resp_422.json()["detail"]
+    assert "corrupted or unreadable" in detail.lower()
+    assert "C:\\secret" not in detail
+    assert not fake_corrupt.calls[0][0].exists()

@@ -358,3 +358,55 @@ def test_default_pipeline_wires_real_ingestion_placeholder() -> None:
     pipeline = VeriDocPipeline()
     with pytest.raises(NotImplementedError):
         pipeline.run(Path("sample.png"), mode=ExecutionMode.BASELINE)
+
+
+def test_invalid_mode_raises_value_error() -> None:
+    pipeline = VeriDocPipeline(
+        FakeLoader(_image_doc()),
+        FakePreprocessor(),
+        FakeOCREngine(),
+        FakeExtractor(),
+        FakeValidator(),
+    )
+    with pytest.raises(ValueError):
+        pipeline.run(Path("sample.png"), mode="invalid")  # type: ignore[arg-type]
+
+
+def test_partial_extraction_and_arithmetic_warning_preserved() -> None:
+    class WarningValidator:
+        def validate_extracted_data(
+            self,
+            raw_data: dict[str, Any],
+            raw_text: str = "",
+        ) -> ExtractionResult:
+            doc = ExtractedDocument(
+                merchant="Brew Corner",
+                invoice_number=None,
+                date="2026-10-09",
+                items=[],
+                subtotal=18.50,
+                tax=1.48,
+                total=19.00,
+            )
+            return ExtractionResult(
+                document=doc,
+                missing_fields=["invoice_number", "items"],
+                warnings=["Arithmetic mismatch: subtotal + tax (19.98) != total (19.00)."],
+                raw_text=raw_text,
+            )
+
+    pipeline = VeriDocPipeline(
+        FakeLoader(_image_doc("brew.png")),
+        FakePreprocessor(),
+        FakeOCREngine(),
+        FakeExtractor(),
+        WarningValidator(),
+    )
+
+    result = pipeline.run(Path("brew.png"), mode=ExecutionMode.BASELINE)
+
+    assert result.extracted.subtotal == 18.50
+    assert result.extracted.tax == 1.48
+    assert result.extracted.total == 19.00
+    assert result.missing_fields == ["invoice_number", "items"]
+    assert result.warnings == ["Arithmetic mismatch: subtotal + tax (19.98) != total (19.00)."]
