@@ -37,14 +37,14 @@
 
 | ID | Priority | Task | Dependencies | Acceptance Criteria | Expected Deliverable | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| M2-01 | P0 | Review & finalize shared Pydantic schemas (`schemas.py`) | INIT-04 | Team sign-off on field names, types, defaults, and null rules | `src/veridoc/schemas.py` | TODO |
-| M2-02 | P0 | Implement PaddleOCR wrapper (`ocr.py`) with single shared config | M2-01 | Returns `OCRResult` with `raw_text`, tokens, bounding boxes, and mean confidence; handles blank images cleanly | `src/veridoc/ocr.py` | TODO |
-| M2-03 | P0 | Implement Regex extractors for `merchant`, `invoice_number`, `date` | M2-01 | Handles common label variations (`INV`, `Invoice No`, `Date`, DD/MM/YYYY, YYYY-MM-DD); returns `None` when absent | `src/veridoc/extraction.py` | TODO |
-| M2-04 | P0 | Implement Regex extractors for `subtotal`, `tax`, `total` | M2-01 | Handles currency symbols (`₹`, `$`, `€`), commas, decimal formats; avoids picking phone/PIN numbers | `src/veridoc/extraction.py` | TODO |
-| M2-05 | P0 | Implement line-item extraction (`items`: name, quantity, price) | M2-01 | Parses common receipt table patterns; returns `[]` when no items reliably match | `src/veridoc/extraction.py` | TODO |
-| M2-06 | P0 | Implement `validation.py` schema validation, missing-field list & warnings | M2-01 | Validates against `ExtractedDocument`, computes `missing_fields`, flags arithmetic mismatch without altering values | `src/veridoc/validation.py` | TODO |
-| M2-07 | P0 | Write unit tests for schemas, OCR wrapper (mocked), extraction & validation | M2-02..M2-06 | Fast offline tests covering clean, noisy, and missing-field OCR strings | `tests/test_schemas.py`, `tests/test_ocr.py`, `tests/test_extraction.py`, `tests/test_validation.py` | TODO |
-| M2-08 | P1 | Add OCR post-cleanup for common character confusions (e.g., `O` vs `0` in amounts) | M2-04, M2-07 | Only runs inside numeric parsing; verified by evaluation not to introduce regressions | Helper in `extraction.py` | TODO |
+| M2-01 | P0 | Review & finalize shared Pydantic schemas (`schemas.py`) | INIT-04 | Team sign-off on field names, types, defaults, and null rules | `src/veridoc/schemas.py` | DONE (pending team sign-off) |
+| M2-02 | P0 | Implement PaddleOCR wrapper (`ocr.py`) with single shared config | M2-01 | Returns `OCRResult` with `raw_text`, tokens, bounding boxes, and mean confidence; handles blank images cleanly | `src/veridoc/ocr.py` | DONE |
+| M2-03 | P0 | Implement Regex extractors for `merchant`, `invoice_number`, `date` | M2-01 | Handles common label variations (`INV`, `Invoice No`, `Date`, DD/MM/YYYY, YYYY-MM-DD); returns `None` when absent | `src/veridoc/extraction.py` | DONE |
+| M2-04 | P0 | Implement Regex extractors for `subtotal`, `tax`, `total` | M2-01 | Handles currency symbols (`₹`, `$`, `€`), commas, decimal formats; avoids picking phone/PIN numbers | `src/veridoc/extraction.py` | DONE |
+| M2-05 | P0 | Implement line-item extraction (`items`: name, quantity, price) | M2-01 | Parses common receipt table patterns; returns `[]` when no items reliably match | `src/veridoc/extraction.py` | DONE |
+| M2-06 | P0 | Implement `validation.py` schema validation, missing-field list & warnings | M2-01 | Validates against `ExtractedDocument`, computes `missing_fields`, flags arithmetic mismatch without altering values | `src/veridoc/validation.py` | DONE |
+| M2-07 | P0 | Write unit tests for schemas, OCR wrapper (mocked), extraction & validation | M2-02..M2-06 | Fast offline tests covering clean, noisy, and missing-field OCR strings | `tests/test_schemas.py`, `tests/test_ocr.py`, `tests/test_extraction.py`, `tests/test_validation.py` | DONE |
+| M2-08 | P1 | Add OCR post-cleanup for common character confusions (e.g., `O` vs `0` in amounts) | M2-04, M2-07 | Only runs inside numeric parsing; verified by evaluation not to introduce regressions | Helper in `extraction.py` | DONE |
 
 ---
 
