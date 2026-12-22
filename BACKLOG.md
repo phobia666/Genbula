@@ -23,12 +23,12 @@
 
 | ID | Priority | Task | Dependencies | Acceptance Criteria | Expected Deliverable | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| M1-01 | P0 | Implement `ingestion.py` image/PDF loader & extension validation | INIT-04 | Loads PNG/JPG/JPEG/TIFF/BMP/WEBP/PDF; rejects unsupported/missing/corrupt files; never mutates source | `src/veridoc/ingestion.py` | TODO |
-| M1-02 | P0 | Implement `pdf_handler.py` embedded text extraction & page rendering | INIT-04 | Uses PyMuPDF to detect/extract text and render pages at configurable DPI (default 300) to NumPy BGR arrays | `src/veridoc/pdf_handler.py` | TODO |
-| M1-03 | P0 | Implement baseline OpenCV preprocessing steps (grayscale, denoise, contrast/CLAHE, thresholding) | INIT-04 | Deterministic functions returning transformed image + step names in `preprocessing_applied` | `src/veridoc/preprocessing.py` | TODO |
-| M1-04 | P1 | Implement automatic deskew (rotation angle estimation & correction) | M1-03 | Corrects tilted synthetic images within ±2°; skips safely when angle is negligible or blank | `src/veridoc/preprocessing.py` | TODO |
-| M1-05 | P1 | Add optional adaptive resizing for low-resolution receipts | M1-03 | Upscales small images while preserving aspect ratio without distorting crisp scans | `src/veridoc/preprocessing.py` | TODO |
-| M1-06 | P0 | Write unit tests for ingestion, PDF handler & preprocessing | M1-01, M1-02, M1-03 | Happy path + error path covered with synthetic images/PDFs; passes offline | `tests/test_ingestion.py`, `tests/test_pdf_handler.py`, `tests/test_preprocessing.py` | TODO |
+| M1-01 | P0 | Implement `ingestion.py` image/PDF loader & extension validation | INIT-04 | Loads PNG/JPG/JPEG/TIFF/BMP/WEBP/PDF; rejects unsupported/missing/corrupt files; never mutates source | `src/veridoc/ingestion.py` | DONE |
+| M1-02 | P0 | Implement `pdf_handler.py` embedded text extraction & page rendering | INIT-04 | Uses PyMuPDF to detect/extract text and render pages at configurable DPI (default 300) to NumPy BGR arrays | `src/veridoc/pdf_handler.py` | DONE |
+| M1-03 | P0 | Implement baseline OpenCV preprocessing steps (grayscale, denoise, contrast/CLAHE, thresholding) | INIT-04 | Deterministic functions returning transformed image + step names in `preprocessing_applied` | `src/veridoc/preprocessing.py` | DONE |
+| M1-04 | P1 | Implement automatic deskew (rotation angle estimation & correction) | M1-03 | Corrects tilted synthetic images within ±2°; skips safely when angle is negligible or blank | `src/veridoc/preprocessing.py` | DONE |
+| M1-05 | P1 | Add optional adaptive resizing for low-resolution receipts | M1-03 | Upscales small images while preserving aspect ratio without distorting crisp scans | `src/veridoc/preprocessing.py` | DONE |
+| M1-06 | P0 | Write unit tests for ingestion, PDF handler & preprocessing | M1-01, M1-02, M1-03 | Happy path + error path covered with synthetic images/PDFs; passes offline | `tests/test_ingestion.py`, `tests/test_pdf_handler.py`, `tests/test_preprocessing.py` | DONE |
 | M1-07 | P2 | Add optional debug image saving helper to `data/outputs/debug/` | M1-03 | Disabled by default; never writes into `data/raw/` | Flag/helper in `preprocessing.py` | TODO |
 
 ---
