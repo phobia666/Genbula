@@ -354,9 +354,10 @@ def test_loader_errors_propagate_unmodified() -> None:
         p_bad.run(Path("bad.xyz"))
 
 
-def test_default_pipeline_wires_real_ingestion_placeholder() -> None:
+def test_default_pipeline_wires_real_ingestion() -> None:
     pipeline = VeriDocPipeline()
-    with pytest.raises(NotImplementedError):
+
+    with pytest.raises(FileNotFoundError, match="sample.png"):
         pipeline.run(Path("sample.png"), mode=ExecutionMode.BASELINE)
 
 
