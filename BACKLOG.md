@@ -53,7 +53,7 @@
 | ID | Priority | Task | Dependencies | Acceptance Criteria | Expected Deliverable | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | M3-01 | P0 | Curate/generate >= 20 fictional invoices & receipts (clean, noisy, difficult) | INIT-02 | Stored in `data/raw/{clean,noisy,difficult}/`; no real personal/financial data | 20+ raw sample files | DONE (24 samples: 8 clean, 8 noisy, 8 difficult; `scripts/generate_dataset.py`) |
-| M3-02 | P0 | Manually label all 20+ ground-truth JSON files | M3-01, M2-01 | Every file in `data/ground_truth/` validates against `ExtractedDocument` | 20+ JSON files | IN PROGRESS (16/24 clean+noisy drafted & validated; awaiting review) |
+| M3-02 | P0 | Manually label all 20+ ground-truth JSON files | M3-01, M2-01 | Every file in `data/ground_truth/` validates against `ExtractedDocument` | 20+ JSON files | IN PROGRESS (24/24 drafted & validated; awaiting final review) |
 | M3-03 | P0 | Implement `pipeline.py` orchestrating `baseline` & `improved` modes | INIT-04, M1-01..M1-03, M2-02..M2-06 | Same OCR & extraction config for both modes; returns `PipelineResult` with timing & metadata | `src/veridoc/pipeline.py` | IN PROGRESS (implemented with mocks; awaiting M1/M2 integration & PDF embedded-text decision) |
 | M3-04 | P0 | Implement `evaluation.py` metrics & repeatable report exporter | M2-01 | Computes field-level accuracy, exact-match accuracy, missing-field rate & deltas; exports JSON & CSV via pandas | `src/veridoc/evaluation.py` | DONE |
 | M3-05 | P0 | Implement FastAPI backend (`src/veridoc/api/app.py`) | M3-03 | `/health`, `/extract`, `/compare`, `/evaluation/latest` conform to `SPEC.md` Section 7 | `src/veridoc/api/app.py` | DONE |

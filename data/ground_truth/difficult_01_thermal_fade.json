@@ -1,0 +1,30 @@
+{
+  "merchant": "NIGHTOWL EXPRESS MART",
+  "invoice_number": "NO-2026-994",
+  "date": "2026-09-14",
+  "items": [
+    {
+      "name": "Mineral Water 1L",
+      "quantity": 3.0,
+      "price": 4.5
+    },
+    {
+      "name": "Trail Mix Pouch",
+      "quantity": 2.0,
+      "price": 7.8
+    },
+    {
+      "name": "Granola Bar Box",
+      "quantity": 1.0,
+      "price": 6.2
+    },
+    {
+      "name": "AA Batteries 4pk",
+      "quantity": 1.0,
+      "price": 5.5
+    }
+  ],
+  "subtotal": 24.0,
+  "tax": 1.92,
+  "total": 25.92
+}
