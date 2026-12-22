@@ -151,6 +151,7 @@ class PipelineResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     processing_time_ms: float = Field(..., ge=0.0)
     preprocessing_applied: list[str] = Field(default_factory=list)
+    raw_text: str = ""
 
 
 class FieldMetric(BaseModel):

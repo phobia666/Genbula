@@ -238,3 +238,113 @@ def test_numeric_ocr_cleanup_rejects_pure_letter_confusion_tokens() -> None:
     assert result["subtotal"] is None
     assert result["tax"] is None
     assert result["total"] is None
+
+
+def test_column_first_reversed_ocr_layout_extracts_items_and_totals() -> None:
+    text = (
+        "GOLDEN CRUST BAKERY\n"
+        "Receipt No. GC-2026-082\n"
+        "Date: 2026-10-22\n"
+        "PRICE\n"
+        "QTY\n"
+        "ITEM\n"
+        "$8.50\n"
+        "2\n"
+        "Multigrain Bread\n"
+        "$9.75\n"
+        "3\n"
+        "Cinnamon Rol1\n"
+        "$4.25\n"
+        "1\n"
+        "Lemon Tart slice\n"
+        "$3.50\n"
+        "1\n"
+        "Hot Chocolate\n"
+        "$26.00\n"
+        "Subtotal\n"
+        "$2.08\n"
+        "Tax (8%)\n"
+        "$28.08\n"
+        "TOTAL\n"
+        "Freshly baked daily.\n"
+    )
+    result = extract_fields(text)
+
+    assert result["merchant"] == "GOLDEN CRUST BAKERY"
+    assert result["invoice_number"] == "GC-2026-082"
+    assert result["date"] == "2026-10-22"
+    assert result["items"] == [
+        {"name": "Multigrain Bread", "quantity": 2.0, "price": 8.5},
+        {"name": "Cinnamon Rol1", "quantity": 3.0, "price": 9.75},
+        {"name": "Lemon Tart slice", "quantity": 1.0, "price": 4.25},
+        {"name": "Hot Chocolate", "quantity": 1.0, "price": 3.5},
+    ]
+    assert result["subtotal"] == 26.0
+    assert result["tax"] == 2.08
+    assert result["total"] == 28.08
+
+
+def test_row_first_columnar_ocr_layout_extracts_items_and_totals() -> None:
+    text = (
+        "GOLDEN CRUST BAKERY\n"
+        "Receipt No. GC-2026-082\n"
+        "Date: 2026-10-22\n"
+        "ITEM\n"
+        "QTY\n"
+        "PRICE\n"
+        "Multigrain Bread\n"
+        "2\n"
+        "$8.50\n"
+        "Cinnamon Rol1\n"
+        "3\n"
+        "$9.75\n"
+        "Lemon Tart slice\n"
+        "1\n"
+        "$4.25\n"
+        "Hot Chocolate\n"
+        "1\n"
+        "$3.50\n"
+        "Subtotal\n"
+        "$26.00\n"
+        "Tax (8%)\n"
+        "$2.08\n"
+        "TOTAL\n"
+        "$28.08\n"
+        "Freshly baked daily\n"
+    )
+    result = extract_fields(text)
+
+    assert result["merchant"] == "GOLDEN CRUST BAKERY"
+    assert result["invoice_number"] == "GC-2026-082"
+    assert result["date"] == "2026-10-22"
+    assert result["items"] == [
+        {"name": "Multigrain Bread", "quantity": 2.0, "price": 8.5},
+        {"name": "Cinnamon Rol1", "quantity": 3.0, "price": 9.75},
+        {"name": "Lemon Tart slice", "quantity": 1.0, "price": 4.25},
+        {"name": "Hot Chocolate", "quantity": 1.0, "price": 3.5},
+    ]
+    assert result["subtotal"] == 26.0
+    assert result["tax"] == 2.08
+    assert result["total"] == 28.08
+
+
+def test_columnar_layout_handles_headers_only_and_malformed_or_missing_values() -> None:
+    headers_only = "PRICE\nQTY\nITEM\nSubtotal\nTax (8%)\nTOTAL\n"
+    res = extract_fields(headers_only)
+    assert res["merchant"] is None
+    assert res["items"] == []
+    assert res["subtotal"] is None
+    assert res["tax"] is None
+    assert res["total"] is None
+
+    # Bad quantity cell yields quantity=None without dropping valid item/price.
+    bad_qty = "ITEM\nQTY\nPRICE\nCroissant\n?\n$4.50\nSubtotal\n$4.50\n"
+    res_bad = extract_fields(bad_qty)
+    assert res_bad["items"] == [{"name": "Croissant", "quantity": None, "price": 4.5}]
+    assert res_bad["subtotal"] == 4.5
+    assert res_bad["tax"] is None
+    assert res_bad["total"] is None
+
+    # Incomplete trailing triple is ignored rather than fabricating values.
+    incomplete = "ITEM\nQTY\nPRICE\nMuffin\n2\n"
+    assert extract_fields(incomplete)["items"] == []

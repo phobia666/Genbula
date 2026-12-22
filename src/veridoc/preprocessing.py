@@ -27,6 +27,10 @@ DEFAULT_PREPROCESSING_CONFIG: dict[str, Any] = {
     "denoise_sigma_color": 50.0,
     "denoise_sigma_space": 50.0,
     "denoise_kernel_size": 5,
+    "sharpen": True,
+    "sharpen_blur_threshold": 150.0,
+    "sharpen_amount": 1.2,
+    "sharpen_sigma": 1.0,
     "clahe": True,
     "clahe_clip_limit": 2.0,
     "clahe_tile_grid_size": (8, 8),
@@ -299,6 +303,22 @@ def denoise_image(
         )
 
     raise ValueError(f"Unsupported denoise method: '{method}'.")
+
+
+def estimate_blur_score(image: np.ndarray) -> float:
+    """Estimate image sharpness via variance of Laplacian (lower = blurrier)."""
+    gray, _ = to_grayscale(image)
+    return float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+
+def sharpen_image(
+    image: np.ndarray,
+    amount: float = 1.2,
+    sigma: float = 1.0,
+) -> np.ndarray:
+    """Apply deterministic unsharp masking to enhance slightly blurred text."""
+    blurred = cv2.GaussianBlur(image, (0, 0), sigmaX=float(sigma))
+    return cv2.addWeighted(image, 1.0 + float(amount), blurred, -float(amount), 0)
 
 
 def apply_clahe(
@@ -615,6 +635,21 @@ def preprocess_image(
             kernel_size=int(cfg["denoise_kernel_size"]),
         )
         steps_applied.append("denoise")
+
+    if cfg["sharpen"]:
+        blur_score = estimate_blur_score(working)
+        if blur_score < float(cfg["sharpen_blur_threshold"]):
+            working = sharpen_image(
+                working,
+                amount=float(cfg["sharpen_amount"]),
+                sigma=float(cfg["sharpen_sigma"]),
+            )
+            steps_applied.append("sharpen")
+            logger.debug(
+                "Applied unsharp mask sharpening (blur_score=%.2f < %.2f).",
+                blur_score,
+                float(cfg["sharpen_blur_threshold"]),
+            )
 
     if cfg["clahe"]:
         working = apply_clahe(

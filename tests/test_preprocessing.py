@@ -278,7 +278,13 @@ def test_adaptive_resize_upscales_low_resolution_preserving_aspect_ratio() -> No
     # Also verify audit step recorded in preprocess_image.
     _, steps = preprocess_image(
         small,
-        config={"deskew": False, "denoise": False, "clahe": False, "threshold": False},
+        config={
+            "deskew": False,
+            "denoise": False,
+            "sharpen": False,
+            "clahe": False,
+            "threshold": False,
+        },
     )
     assert steps == ["grayscale", "resize"]
 
@@ -316,6 +322,18 @@ def test_blank_images_handled_safely() -> None:
 
     black_gray = np.zeros((1000, 900), dtype=np.uint8)
     assert estimate_skew_angle(black_gray) == 0.0
+
+
+def test_blurry_image_triggers_sharpen_while_crisp_image_skips() -> None:
+    crisp = _make_receipt_image(width=900, height=1100)
+    _, crisp_steps = preprocess_image(crisp)
+    assert "sharpen" not in crisp_steps
+
+    blurred = cv2.GaussianBlur(crisp, (7, 7), 2.5)
+    sharpened, blur_steps = preprocess_image(blurred)
+    assert "sharpen" in blur_steps
+    assert isinstance(sharpened, np.ndarray)
+    assert sharpened.dtype == np.uint8
 
 
 def test_determinism_repeated_runs_produce_identical_results() -> None:

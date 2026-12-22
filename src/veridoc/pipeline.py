@@ -227,4 +227,5 @@ class VeriDocPipeline:
             warnings=extraction_result.warnings,
             processing_time_ms=elapsed_ms,
             preprocessing_applied=preprocessing_applied,
+            raw_text=combined_text,
         )
