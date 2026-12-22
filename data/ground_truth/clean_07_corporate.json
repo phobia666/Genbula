@@ -1,0 +1,35 @@
+{
+  "merchant": "Nordic Paper & Office Co.",
+  "invoice_number": "NPO-2026-772",
+  "date": "2026-11-30",
+  "items": [
+    {
+      "name": "A4 Copy Paper Box (5 reams)",
+      "quantity": 4.0,
+      "price": 96.0
+    },
+    {
+      "name": "Laser Toner Cartridge Black",
+      "quantity": 1.0,
+      "price": 68.5
+    },
+    {
+      "name": "Ergonomic Mouse Pad",
+      "quantity": 3.0,
+      "price": 27.0
+    },
+    {
+      "name": "Manila File Folders (50pk)",
+      "quantity": 2.0,
+      "price": 19.0
+    },
+    {
+      "name": "Whiteboard Marker Pack",
+      "quantity": 2.0,
+      "price": 15.5
+    }
+  ],
+  "subtotal": 226.0,
+  "tax": 40.68,
+  "total": 266.68
+}

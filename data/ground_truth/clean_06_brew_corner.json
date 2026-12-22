@@ -1,0 +1,25 @@
+{
+  "merchant": "Brew Corner Roasters",
+  "invoice_number": "BC-3310",
+  "date": "2026-10-09",
+  "items": [
+    {
+      "name": "Pour-Over Coffee",
+      "quantity": 2.0,
+      "price": 9.0
+    },
+    {
+      "name": "Blueberry Muffin",
+      "quantity": 1.0,
+      "price": 4.5
+    },
+    {
+      "name": "Cold Brew Bottle",
+      "quantity": 1.0,
+      "price": 5.0
+    }
+  ],
+  "subtotal": 18.5,
+  "tax": 1.48,
+  "total": 19.0
+}

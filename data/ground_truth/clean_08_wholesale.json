@@ -1,0 +1,50 @@
+{
+  "merchant": "Sunrise Wholesale Traders",
+  "invoice_number": "SWT-2026-1408",
+  "date": "2026-12-03",
+  "items": [
+    {
+      "name": "Wheat Flour 10kg Bag",
+      "quantity": 2.0,
+      "price": 860.0
+    },
+    {
+      "name": "Refined Sugar 5kg Pack",
+      "quantity": 3.0,
+      "price": 690.0
+    },
+    {
+      "name": "Sunflower Oil 1L Carton",
+      "quantity": 4.0,
+      "price": 620.0
+    },
+    {
+      "name": "Toor Dal 2kg Pack",
+      "quantity": 2.0,
+      "price": 540.0
+    },
+    {
+      "name": "Iodized Salt 1kg Pack",
+      "quantity": 10.0,
+      "price": 280.0
+    },
+    {
+      "name": "Black Pepper Whole 250g",
+      "quantity": 2.0,
+      "price": 410.0
+    },
+    {
+      "name": "Instant Noodles Box",
+      "quantity": 1.0,
+      "price": 350.0
+    },
+    {
+      "name": "Paper Carry Bags (100pk)",
+      "quantity": 3.0,
+      "price": 450.0
+    }
+  ],
+  "subtotal": 4200.0,
+  "tax": 210.0,
+  "total": 4410.0
+}
