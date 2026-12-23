@@ -1,4 +1,4 @@
-"""FastAPI application for VeriDoc.
+"""FastAPI application for Lensify.
 
 Owner: Member 3
 Backlog: M3-05
@@ -41,7 +41,7 @@ class CompareResponse(BaseModel):
 
 
 app = FastAPI(
-    title="VeriDoc API",
+    title="Lensify API",
     description="Document Intelligence & Information Extraction Engine",
     version=__version__,
 )

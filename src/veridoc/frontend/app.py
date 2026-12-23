@@ -1,4 +1,4 @@
-"""Streamlit demo interface for VeriDoc.
+"""Streamlit demo interface for Lensify.
 
 Owner: Member 3
 Backlog: M3-06
@@ -185,9 +185,9 @@ def _render_evaluation_section(report_path: Path = LATEST_COMPARISON_PATH) -> No
 
 
 def main() -> None:
-    """Render the VeriDoc Streamlit demo application."""
-    st.set_page_config(page_title="VeriDoc — Baseline vs. Improved", layout="wide")
-    st.title("VeriDoc — Document Intelligence Engine")
+    """Render the Lensify Streamlit demo application."""
+    st.set_page_config(page_title="Lensify — Baseline vs. Improved", layout="wide")
+    st.title("Lensify — Document Intelligence Engine")
     st.caption(
         "Compare Baseline (raw input) vs. Improved (OpenCV preprocessing) extraction "
         "using the exact same OCR engine and validation schema."
