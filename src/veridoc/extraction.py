@@ -13,7 +13,9 @@ from typing import Any, Optional
 
 from veridoc.schemas import OCRResult
 
-_CURRENCY_PREFIX = r"(?:₹|Rs\.?|INR|\$|€|£|<|E(?=\d+[.,]\d{2}\b))"
+_CURRENCY_PREFIX = (
+    r"(?:₹|Rs\.?|INR|USD|EUR|GBP|CAD|AUD|\$|€|£|<|E(?=\d+[.,]\d{2}\b))"
+)
 _NUM_CHAR = r"[0-9OoIlS]"
 _AMOUNT_CORE = (
     rf"{_NUM_CHAR}{{1,3}}(?:,{_NUM_CHAR}{{2,3}})+(?:\.{_NUM_CHAR}{{1,2}})?|"
@@ -21,6 +23,7 @@ _AMOUNT_CORE = (
     rf"{_NUM_CHAR}+(?:[.,]{_NUM_CHAR}{{1,2}})?"
 )
 _AMOUNT_PATTERN = rf"(?:{_CURRENCY_PREFIX}\s*)?(?P<amount>{_AMOUNT_CORE})(?!\s*%)(?:\s*{_CURRENCY_PREFIX})?"
+_TRAILING_SUMMARY_TAIL = r"(?:\s+[^0-9%\n][^\n]*)?$"
 
 _OCR_NUMERIC_MAP = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "S": "5"})
 _OCR_NUMERIC_ALLOWED_RE = re.compile(r"^[0-9OoIlS.,]+$")
@@ -35,6 +38,7 @@ _BOILERPLATE_LINE_RE = re.compile(
 _NON_MERCHANT_LINE_RE = re.compile(
     r"(?:\b(?:gstin|gst\s*no|gst|cgst|sgst|igst|vat|tax|pan|tin|phone|ph|tel|"
     r"mob|mobile|email|www|http|pin|pincode|zip|address|addr|road|street|"
+    r"bill\s+to|ship\s+to|sold\s+to|customer\s+name|buyer|"
     r"invoice|inv\s*no|bill\s*no|receipt\s*no|order\s*no|date|time|"
     r"sub[\s\-]*total|total|qty|quantity|items?|amount|balance|discount)\b|@)",
     re.IGNORECASE,
@@ -44,6 +48,16 @@ _INVOICE_NUMBER_RE = re.compile(
     r"\b(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{2}l|bill|receipt|rcpt|order|doc|ref(?:erence)?)"
     r"(?:\s*(?:no\.?|num(?:ber)?|id|#))?\s*[:\-=#.]+\s*"
     r"(?P<inv>[A-Za-z0-9][A-Za-z0-9\-/_]{1,31})\b",
+    re.IGNORECASE,
+)
+_INVOICE_NUMBER_SPACED_RE = re.compile(
+    r"\b(?:"
+    r"(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{2}l|bill|receipt|rcpt|order|doc|ref(?:erence)?)"
+    r"\s+(?:no\.?|num(?:ber)?|id|#)"
+    r"|inv\.?"
+    r")\s+"
+    r"(?!(?:date|dated|issued|total|amount|tax|gst|to|from|copy|summary|page)\b)"
+    r"(?P<inv>(?=[A-Za-z0-9\-/_]*\d)[A-Za-z0-9][A-Za-z0-9\-/_]{1,31})\b",
     re.IGNORECASE,
 )
 
@@ -81,7 +95,7 @@ _MONTHS: dict[str, int] = {
 _SUBTOTAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         rf"\b(?:sub[\s\-]*total|net\s+amount|taxable\s+amount|total\s+before\s+tax)"
-        rf"\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}\s*$",
+        rf"\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}{_TRAILING_SUMMARY_TAIL}",
         re.IGNORECASE,
     ),
 )
@@ -89,7 +103,20 @@ _SUBTOTAL_PATTERNS: tuple[re.Pattern[str], ...] = (
 _TAX_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         rf"\b(?:total\s+tax|sales\s+tax|tax|vat|gst|igst)\b"
-        rf"(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}\s*$",
+        rf"(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}"
+        rf"{_TRAILING_SUMMARY_TAIL}",
+        re.IGNORECASE,
+    ),
+)
+_COMPONENT_TAX_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        rf"\bcgst\b(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;]*\s*"
+        rf"{_AMOUNT_PATTERN}{_TRAILING_SUMMARY_TAIL}",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"\bsgst\b(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;]*\s*"
+        rf"{_AMOUNT_PATTERN}{_TRAILING_SUMMARY_TAIL}",
         re.IGNORECASE,
     ),
 )
@@ -101,14 +128,14 @@ _TAX_EXCLUDE_RE = re.compile(
 _STRONG_TOTAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         rf"\b(?:grand\s+total|total\s+amount|amount\s+payable|net\s+payable|"
-        rf"balance\s+due|total\s+due|bill\s+total|invoice\s+total|final\s+total)"
-        rf"\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}\s*$",
+        rf"amount\s+due|balance\s+due|total\s+due|bill\s+total|invoice\s+total|final\s+total)"
+        rf"\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}{_TRAILING_SUMMARY_TAIL}",
         re.IGNORECASE,
     ),
 )
 _GENERIC_TOTAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        rf"\btot[ao][l!1]\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}\s*$",
+        rf"\btot[ao][l!1]\b\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}{_TRAILING_SUMMARY_TAIL}",
         re.IGNORECASE,
     ),
 )
@@ -129,7 +156,7 @@ _TAX_LABEL_ONLY_RE = re.compile(
 )
 _STRONG_TOTAL_LABEL_ONLY_RE = re.compile(
     r"^[.,;:\s]*(?:grand\s+total|total\s+amount|amount\s+payable|net\s+payable|"
-    r"balance\s+due|total\s+due|bill\s+total|invoice\s+total|final\s+total)\s*[:\-=.,;!]*\s*$",
+    r"amount\s+due|balance\s+due|total\s+due|bill\s+total|invoice\s+total|final\s+total)\s*[:\-=.,;!]*\s*$",
     re.IGNORECASE,
 )
 _GENERIC_TOTAL_LABEL_ONLY_RE = re.compile(
@@ -138,7 +165,7 @@ _GENERIC_TOTAL_LABEL_ONLY_RE = re.compile(
 )
 _ANY_SUMMARY_LABEL_ONLY_RE = re.compile(
     r"^[.,;:\s]*(?:sub[\s\-]*total|grand\s+total|total\s+amount|amount\s+payable|net\s+payable|"
-    r"net\s+amount|taxable\s+amount|total\s+before\s+tax|balance\s+due|total\s+due|"
+    r"net\s+amount|taxable\s+amount|total\s+before\s+tax|amount\s+due|balance\s+due|total\s+due|"
     r"bill\s+total|invoice\s+total|final\s+total|total\s+tax|sales\s+tax|tax|vat|gst|igst|tot[ao][l!1])"
     r"(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;!]*\s*$",
     re.IGNORECASE,
@@ -174,8 +201,9 @@ _COLUMN_HEADER_ROLES: dict[str, str] = {
 
 
 def _clean_lines(text: str) -> list[str]:
-    """Split OCR text into trimmed, non-empty lines."""
-    return [line.strip() for line in text.splitlines() if line.strip()]
+    """Split OCR text into trimmed, non-empty lines with normalized spaces/hyphens."""
+    normalized = text.replace("\xa0", " ").replace("\xad", "-")
+    return [line.strip() for line in normalized.splitlines() if line.strip()]
 
 
 def _clean_ocr_numeric(raw: str) -> Optional[str]:
@@ -382,7 +410,7 @@ def _parse_date_from_text(segment: str) -> Optional[str]:
 
 def extract_merchant(lines: list[str]) -> Optional[str]:
     """Extract likely merchant/store name from the top receipt lines."""
-    for line in lines[:5]:
+    for line in lines[:8]:
         cleaned = line.strip(" \t:-*")
         if len(cleaned) < 2 or len(cleaned) > 80:
             continue
@@ -398,7 +426,7 @@ def extract_merchant(lines: list[str]) -> Optional[str]:
 
 def extract_invoice_number(text: str) -> Optional[str]:
     """Extract invoice or receipt identifier when explicitly labeled."""
-    match = _INVOICE_NUMBER_RE.search(text)
+    match = _INVOICE_NUMBER_RE.search(text) or _INVOICE_NUMBER_SPACED_RE.search(text)
     if not match:
         return None
     candidate = match.group("inv").strip(".,;:")
@@ -434,12 +462,23 @@ def extract_subtotal(lines: list[str]) -> Optional[float]:
 
 def extract_tax(lines: list[str]) -> Optional[float]:
     """Extract total/summary tax amount, avoiding tax rate percentages."""
-    return _extract_labeled_amount(
+    summary_tax = _extract_labeled_amount(
         lines,
         _TAX_PATTERNS,
         exclude=_TAX_EXCLUDE_RE,
         label_only_patterns=(_TAX_LABEL_ONLY_RE,),
     )
+    if summary_tax is not None:
+        return summary_tax
+
+    components: list[float] = []
+    for pattern in _COMPONENT_TAX_PATTERNS:
+        value = _extract_labeled_amount(lines, (pattern,), exclude=_TAX_EXCLUDE_RE)
+        if value is not None:
+            components.append(value)
+    if components:
+        return round(sum(components), 2)
+    return None
 
 
 def extract_total(lines: list[str]) -> Optional[float]:

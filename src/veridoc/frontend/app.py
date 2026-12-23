@@ -141,6 +141,12 @@ def _render_result_column(title: str, result: PipelineResult) -> None:
     else:
         st.write("None (raw input)")
 
+    with st.expander("Raw OCR Text"):
+        if result.raw_text.strip():
+            st.text(result.raw_text)
+        else:
+            st.write("No text detected.")
+
 
 def _render_evaluation_section(report_path: Path = LATEST_COMPARISON_PATH) -> None:
     """Display the latest saved Baseline vs. Improved evaluation summary."""

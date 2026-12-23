@@ -70,8 +70,11 @@ def _sanitize_document(
     """Validate raw dict into ExtractedDocument, dropping only invalid fields."""
     try:
         return ExtractedDocument.model_validate(raw_data)
-    except ValidationError:
-        logger.debug("Falling back to per-field validation for partial/invalid data.")
+    except ValidationError as exc:
+        logger.warning(
+            "ValidationError on extracted document (%d error(s)); falling back to per-field validation.",
+            len(exc.errors()),
+        )
 
     sanitized: dict[str, Any] = {}
     for field_name in TOP_LEVEL_FIELDS:

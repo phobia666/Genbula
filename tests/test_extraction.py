@@ -348,3 +348,79 @@ def test_columnar_layout_handles_headers_only_and_malformed_or_missing_values() 
     # Incomplete trailing triple is ignored rather than fabricating values.
     incomplete = "ITEM\nQTY\nPRICE\nMuffin\n2\n"
     assert extract_fields(incomplete)["items"] == []
+
+
+def test_spaced_invoice_number_usd_currency_and_amount_due() -> None:
+    text = (
+        "Global Tech Solutions\n"
+        "INV 2026-778\n"
+        "Date: 2026-11-05\n"
+        "Consulting Hours 5 100.00\n"
+        "Subtotal 500.00 USD\n"
+        "Sales Tax 40.00 USD\n"
+        "Amount Due 540.00 USD\n"
+    )
+    result = extract_fields(text)
+    assert result["merchant"] == "Global Tech Solutions"
+    assert result["invoice_number"] == "2026-778"
+    assert result["date"] == "2026-11-05"
+    assert result["items"] == [{"name": "Consulting Hours", "quantity": 5.0, "price": 100.0}]
+    assert result["subtotal"] == 500.0
+    assert result["tax"] == 40.0
+    assert result["total"] == 540.0
+
+    # Ensure date/header words after Invoice are never mistaken for invoice numbers.
+    no_id = "Invoice Date 2026-11-05\nBill To: Acme Ltd\n"
+    assert extract_fields(no_id)["invoice_number"] is None
+
+
+def test_indian_gst_cgst_sgst_bill_to_and_trailing_notes() -> None:
+    text = (
+        "TAX INVOICE\n"
+        "Seller Address: 12 MG Road, Surat\n"
+        "GSTIN: 24ABCDE1234F1Z5\n"
+        "Phone: 9876543210\n"
+        "Bill To: Acme Pvt Ltd\n"
+        "Sunrise Electronics\n"
+        "Invoice No 2026/0099\n"
+        "Invoice Date 15-12-2026\n"
+        "Subtotal: Rs. 1,000.00   Paid via UPI\n"
+        "CGST 9%: 90.00   Included\n"
+        "SGST 9%: 90.00   Included\n"
+        "Grand Total: Rs. 1,180.00   Thank you\n"
+    )
+    result = extract_fields(text)
+    assert result["merchant"] == "Sunrise Electronics"
+    assert result["invoice_number"] == "2026/0099"
+    assert result["date"] == "2026-12-15"
+    assert result["subtotal"] == 1000.0
+    assert result["tax"] == 180.0
+    assert result["total"] == 1180.0
+
+
+def test_normalizes_nbsp_and_soft_hyphens_from_pdf_text() -> None:
+    text = (
+        "Nordic\xa0Paper\xa0&\xa0Office\xa0Co.\n"
+        "Invoice:\xa0NPO\xad2026\xad772\n"
+        "Date:\xa02026\xad11\xad30\n"
+        "Item\xa0Description\n"
+        "Qty\n"
+        "Amount\n"
+        "A4\xa0Copy\xa0Paper\n"
+        "4\n"
+        "€96.00\n"
+        "Subtotal\n"
+        "€96.00\n"
+        "VAT\xa0(18%)\n"
+        "€17.28\n"
+        "Grand\xa0Total\n"
+        "€113.28\n"
+    )
+    result = extract_fields(text)
+    assert result["merchant"] == "Nordic Paper & Office Co."
+    assert result["invoice_number"] == "NPO-2026-772"
+    assert result["date"] == "2026-11-30"
+    assert result["items"] == [{"name": "A4 Copy Paper", "quantity": 4.0, "price": 96.0}]
+    assert result["subtotal"] == 96.0
+    assert result["tax"] == 17.28
+    assert result["total"] == 113.28
