@@ -1,0 +1,35 @@
+{
+  "merchant": "Scholar Stationery House",
+  "invoice_number": "SSH-2026-309",
+  "date": "2026-10-21",
+  "items": [
+    {
+      "name": "Spiral Notebook 200pg",
+      "quantity": 4.0,
+      "price": 340.0
+    },
+    {
+      "name": "Gel Pen Blue (Box of 10)",
+      "quantity": 2.0,
+      "price": 220.0
+    },
+    {
+      "name": "Highlighter Set 6-color",
+      "quantity": 1.0,
+      "price": 145.0
+    },
+    {
+      "name": "Sticky Notes Cube",
+      "quantity": 3.0,
+      "price": 180.0
+    },
+    {
+      "name": "Scientific Calculator Case",
+      "quantity": 1.0,
+      "price": 165.0
+    }
+  ],
+  "subtotal": 1050.0,
+  "tax": 126.0,
+  "total": 1176.0
+}

@@ -1,0 +1,25 @@
+{
+  "merchant": "Harborview Diner",
+  "invoice_number": "HV-903",
+  "date": "2026-11-12",
+  "items": [
+    {
+      "name": "Grilled Veg Sandwich",
+      "quantity": 2.0,
+      "price": 13.0
+    },
+    {
+      "name": "Tomato Basil Soup",
+      "quantity": 2.0,
+      "price": 10.5
+    },
+    {
+      "name": "Iced Lemon Tea",
+      "quantity": 2.0,
+      "price": 6.0
+    }
+  ],
+  "subtotal": 29.5,
+  "tax": 2.95,
+  "total": 32.45
+}

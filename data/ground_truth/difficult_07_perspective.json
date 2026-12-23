@@ -1,0 +1,35 @@
+{
+  "merchant": "BlueRidge Lighting Studio",
+  "invoice_number": "BRL-2026-845",
+  "date": "2026-10-03",
+  "items": [
+    {
+      "name": "LED Desk Lamp Matte",
+      "quantity": 1.0,
+      "price": 64.0
+    },
+    {
+      "name": "Warm White Bulb E27",
+      "quantity": 4.0,
+      "price": 28.0
+    },
+    {
+      "name": "Braided Fabric Cord 3m",
+      "quantity": 2.0,
+      "price": 19.0
+    },
+    {
+      "name": "Smart Plug Mini",
+      "quantity": 2.0,
+      "price": 36.0
+    },
+    {
+      "name": "Wall Dimmer Switch",
+      "quantity": 1.0,
+      "price": 23.0
+    }
+  ],
+  "subtotal": 170.0,
+  "tax": null,
+  "total": 170.0
+}

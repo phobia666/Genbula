@@ -1,8 +1,8 @@
-# VeriDoc — Document Intelligence & Information Extraction Engine
+# Lensify — Document Intelligence & Information Extraction Engine
 
 > **GENESIS 2.0 / NEBULA / CEV × ACM**
 
-VeriDoc is a modular, local, open-source Python application that ingests scanned receipts, invoices, images, and PDFs, optionally applies OpenCV image preprocessing, extracts text using **PaddleOCR**, parses structured fields with **Regex**, and validates output against **Pydantic** JSON schemas.
+Lensify is a modular, local, open-source Python application that ingests scanned receipts, invoices, images, and PDFs, optionally applies OpenCV image preprocessing, extracts text using **PaddleOCR**, parses structured fields with **Regex**, and validates output against **Pydantic** JSON schemas.
 
 Its primary goal is to **measure whether image preprocessing improves information extraction accuracy** by comparing two execution modes under identical OCR and extraction settings:
 

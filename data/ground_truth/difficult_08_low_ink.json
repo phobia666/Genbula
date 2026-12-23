@@ -1,0 +1,40 @@
+{
+  "merchant": "Hillcrest General Emporium",
+  "invoice_number": "HGE-4209",
+  "date": "2026-11-29",
+  "items": [
+    {
+      "name": "Ceramic Mug Set (2)",
+      "quantity": 1.0,
+      "price": 360.0
+    },
+    {
+      "name": "Stainless Kettle 1.5L",
+      "quantity": 1.0,
+      "price": 780.0
+    },
+    {
+      "name": "Table Coasters (6pc)",
+      "quantity": 1.0,
+      "price": 210.0
+    },
+    {
+      "name": "Kitchen Timer Digital",
+      "quantity": 1.0,
+      "price": 290.0
+    },
+    {
+      "name": "Silicon Spatula",
+      "quantity": 2.0,
+      "price": 240.0
+    },
+    {
+      "name": "Napkin Holder Wood",
+      "quantity": 1.0,
+      "price": 170.0
+    }
+  ],
+  "subtotal": null,
+  "tax": 102.5,
+  "total": 2152.5
+}

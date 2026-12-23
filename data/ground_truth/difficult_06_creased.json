@@ -1,0 +1,35 @@
+{
+  "merchant": "Atlas Tool & Garden",
+  "invoice_number": "ATG-3142",
+  "date": null,
+  "items": [
+    {
+      "name": "Pruning Shears",
+      "quantity": 1.0,
+      "price": 24.0
+    },
+    {
+      "name": "Garden Gloves Pair",
+      "quantity": 2.0,
+      "price": 16.0
+    },
+    {
+      "name": "Soil Moisture Meter",
+      "quantity": 1.0,
+      "price": 18.5
+    },
+    {
+      "name": "Plant Food 1kg",
+      "quantity": 1.0,
+      "price": 11.5
+    },
+    {
+      "name": "Watering Nozzle",
+      "quantity": 1.0,
+      "price": 14.0
+    }
+  ],
+  "subtotal": 84.0,
+  "tax": 16.8,
+  "total": 100.8
+}

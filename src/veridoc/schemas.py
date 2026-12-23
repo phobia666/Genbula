@@ -29,6 +29,8 @@ class InputType(str, Enum):
 class LineItem(BaseModel):
     """Single extracted line item from an invoice or receipt."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(..., min_length=1, description="Item description, trimmed.")
     quantity: Optional[float] = Field(
         default=None,
@@ -44,6 +46,8 @@ class LineItem(BaseModel):
 
 class ExtractedDocument(BaseModel):
     """Primary structured invoice/receipt schema (ground-truth & prediction)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     merchant: Optional[str] = Field(
         default=None,
@@ -147,6 +151,7 @@ class PipelineResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     processing_time_ms: float = Field(..., ge=0.0)
     preprocessing_applied: list[str] = Field(default_factory=list)
+    raw_text: str = ""
 
 
 class FieldMetric(BaseModel):

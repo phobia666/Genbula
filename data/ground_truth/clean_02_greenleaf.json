@@ -1,0 +1,30 @@
+{
+  "merchant": "GreenLeaf Organics Store",
+  "invoice_number": "GL-2026-0204",
+  "date": "2026-11-24",
+  "items": [
+    {
+      "name": "Basmati Rice 5kg",
+      "quantity": 1.0,
+      "price": 540.0
+    },
+    {
+      "name": "Cold-Pressed Olive Oil",
+      "quantity": 1.0,
+      "price": 480.0
+    },
+    {
+      "name": "Almonds Roasted 250g",
+      "quantity": 2.0,
+      "price": 420.0
+    },
+    {
+      "name": "Green Tea Tin 100g",
+      "quantity": 1.0,
+      "price": 210.0
+    }
+  ],
+  "subtotal": 1650.0,
+  "tax": 82.5,
+  "total": 1732.5
+}

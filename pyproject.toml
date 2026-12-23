@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "veridoc"
 version = "0.1.0"
-description = "VeriDoc — Document Intelligence & Information Extraction Engine"
+description = "Lensify — Document Intelligence & Information Extraction Engine"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

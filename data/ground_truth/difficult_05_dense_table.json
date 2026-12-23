@@ -1,0 +1,55 @@
+{
+  "merchant": "Valley Bulk Supply Depot",
+  "invoice_number": "VB-2026-6620",
+  "date": "2026-11-06",
+  "items": [
+    {
+      "name": "A4 Notepad 100pg",
+      "quantity": 5.0,
+      "price": 275.0
+    },
+    {
+      "name": "Ballpoint Pen Pack",
+      "quantity": 4.0,
+      "price": 240.0
+    },
+    {
+      "name": "Binder Clips Medium",
+      "quantity": 3.0,
+      "price": 135.0
+    },
+    {
+      "name": "Thermal Paper Roll 80mm",
+      "quantity": 6.0,
+      "price": 480.0
+    },
+    {
+      "name": "Shipping Labels 500s",
+      "quantity": 2.0,
+      "price": 390.0
+    },
+    {
+      "name": "Bubble Wrap Roll 10m",
+      "quantity": 1.0,
+      "price": 310.0
+    },
+    {
+      "name": "Brown Packing Tape",
+      "quantity": 4.0,
+      "price": 220.0
+    },
+    {
+      "name": "Permanent Marker Black",
+      "quantity": 3.0,
+      "price": 150.0
+    },
+    {
+      "name": "Envelope Kraft A5 Pack",
+      "quantity": 2.0,
+      "price": 180.0
+    }
+  ],
+  "subtotal": 2380.0,
+  "tax": 285.6,
+  "total": 2665.6
+}

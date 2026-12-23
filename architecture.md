@@ -1,4 +1,4 @@
-# VeriDoc — Architecture & Dependency Compatibility
+# Lensify — Architecture & Dependency Compatibility
 
 > Companion visual guide to [SPEC.md](SPEC.md).
 

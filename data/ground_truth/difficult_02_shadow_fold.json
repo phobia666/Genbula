@@ -1,0 +1,35 @@
+{
+  "merchant": "Evergreen Home Needs",
+  "invoice_number": null,
+  "date": "2026-08-17",
+  "items": [
+    {
+      "name": "Steel Lunch Box 3-Tier",
+      "quantity": 1.0,
+      "price": 620.0
+    },
+    {
+      "name": "Microfiber Cloth Pack",
+      "quantity": 2.0,
+      "price": 260.0
+    },
+    {
+      "name": "Dishwashing Liquid 750ml",
+      "quantity": 1.0,
+      "price": 185.0
+    },
+    {
+      "name": "Storage Jars Set of 4",
+      "quantity": 1.0,
+      "price": 490.0
+    },
+    {
+      "name": "Cotton Kitchen Towel",
+      "quantity": 3.0,
+      "price": 245.0
+    }
+  ],
+  "subtotal": 1800.0,
+  "tax": 90.0,
+  "total": 1890.0
+}

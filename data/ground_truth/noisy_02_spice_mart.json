@@ -1,0 +1,30 @@
+{
+  "merchant": "SpiceRoute Provision Mart",
+  "invoice_number": null,
+  "date": "2026-09-19",
+  "items": [
+    {
+      "name": "Coriander Powder 500g",
+      "quantity": 2.0,
+      "price": 190.0
+    },
+    {
+      "name": "Turmeric Powder 250g",
+      "quantity": 2.0,
+      "price": 140.0
+    },
+    {
+      "name": "Mustard Oil 1L",
+      "quantity": 1.0,
+      "price": 215.0
+    },
+    {
+      "name": "Chickpeas 1kg",
+      "quantity": 2.0,
+      "price": 230.0
+    }
+  ],
+  "subtotal": 775.0,
+  "tax": 38.75,
+  "total": 813.75
+}
