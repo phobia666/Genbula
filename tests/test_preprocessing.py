@@ -63,7 +63,7 @@ def _make_uneven_lighting_receipt(width: int = 900, height: int = 1100) -> np.nd
     return shaded
 
 
-def test_default_pipeline_bgr_returns_binary_and_audit_list() -> None:
+def test_default_pipeline_bgr_preserves_color_and_skips_binarization() -> None:
     receipt = _make_receipt_image(width=900, height=1100)
     original_copy = receipt.copy()
 
@@ -71,13 +71,44 @@ def test_default_pipeline_bgr_returns_binary_and_audit_list() -> None:
 
     assert isinstance(processed, np.ndarray)
     assert processed.dtype == np.uint8
-    assert processed.ndim == 2
-    # High-res straight receipt skips resize and deskew.
-    assert steps == ["grayscale", "denoise", "clahe", "adaptive_threshold"]
-    # Binary output contains only 0 and 255.
-    assert set(np.unique(processed)).issubset({0, 255})
+    assert processed.shape == receipt.shape
+    # Default PaddleOCR-friendly pipeline skips grayscale, denoise, CLAHE, and binarization.
+    assert steps == []
+    assert "adaptive_threshold" not in steps
+    assert np.array_equal(processed, original_copy)
     # Original array must remain unmodified.
     assert np.array_equal(receipt, original_copy)
+
+
+def test_opt_in_binary_pipeline_returns_binary_and_audit_list() -> None:
+    receipt = _make_receipt_image(width=900, height=1100)
+    processed, steps = preprocess_image(
+        receipt,
+        config={"grayscale": True, "denoise": True, "clahe": True, "threshold": True},
+    )
+    assert processed.ndim == 2
+    assert steps == ["grayscale", "denoise", "clahe", "adaptive_threshold"]
+    assert set(np.unique(processed)).issubset({0, 255})
+
+
+def test_default_pipeline_preserves_thin_strokes_currency_and_decimals() -> None:
+    image = np.full((1050, 850, 3), 255, dtype=np.uint8)
+    cv2.putText(
+        image,
+        "EUR 84.00  VAT 16.80  1",
+        (60, 500),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.9,
+        (30, 30, 30),
+        1,
+        cv2.LINE_AA,
+    )
+    processed, steps = preprocess_image(image)
+    assert "adaptive_threshold" not in steps
+    # Anti-aliased gray values remain intact (not collapsed to {0, 255}).
+    unique_vals = set(np.unique(processed))
+    assert len(unique_vals) > 2
+    assert np.array_equal(processed, image)
 
 
 def test_grayscale_conversion_and_already_grayscale() -> None:
@@ -103,7 +134,7 @@ def test_grayscale_conversion_and_already_grayscale() -> None:
     # In full pipeline, already-grayscale input must not record "grayscale".
     _, steps = preprocess_image(
         gray,
-        config={"resize": False, "deskew": False, "threshold": False},
+        config={"grayscale": True, "denoise": True, "clahe": True, "resize": False, "deskew": False, "threshold": False},
     )
     assert "grayscale" not in steps
     assert steps == ["denoise", "clahe"]
@@ -169,7 +200,7 @@ def test_clahe_supports_bgr_when_grayscale_disabled() -> None:
     bgr = _make_receipt_image(width=900, height=1100)
     processed, steps = preprocess_image(
         bgr,
-        config={"grayscale": False, "deskew": False, "threshold": False},
+        config={"grayscale": False, "denoise": True, "clahe": True, "deskew": False, "threshold": False},
     )
     assert processed.ndim == 3
     assert processed.shape[2] == 3
@@ -180,7 +211,7 @@ def test_adaptive_threshold_handles_uneven_lighting() -> None:
     shaded = _make_uneven_lighting_receipt(width=900, height=1100)
     processed, steps = preprocess_image(
         shaded,
-        config={"threshold_method": "adaptive", "deskew": False},
+        config={"grayscale": True, "threshold": True, "threshold_method": "adaptive", "deskew": False},
     )
     assert "adaptive_threshold" in steps
     assert set(np.unique(processed)).issubset({0, 255})
@@ -195,7 +226,7 @@ def test_otsu_threshold_records_correct_step_name() -> None:
     receipt = _make_receipt_image(width=900, height=1100)
     processed, steps = preprocess_image(
         receipt,
-        config={"threshold_method": "otsu", "deskew": False},
+        config={"grayscale": True, "threshold": True, "threshold_method": "otsu", "deskew": False},
     )
     assert "otsu_threshold" in steps
     assert "adaptive_threshold" not in steps
@@ -212,7 +243,7 @@ def test_threshold_auto_converts_grayscale_when_needed() -> None:
     bgr = _make_receipt_image(width=900, height=1100)
     processed, steps = preprocess_image(
         bgr,
-        config={"grayscale": False, "denoise": False, "clahe": False, "deskew": False},
+        config={"grayscale": False, "denoise": False, "clahe": False, "deskew": False, "threshold": True},
     )
     assert processed.ndim == 2
     assert "grayscale" in steps
@@ -279,6 +310,7 @@ def test_adaptive_resize_upscales_low_resolution_preserving_aspect_ratio() -> No
     _, steps = preprocess_image(
         small,
         config={
+            "grayscale": True,
             "deskew": False,
             "denoise": False,
             "sharpen": False,
@@ -315,7 +347,7 @@ def test_blank_images_handled_safely() -> None:
     assert out_gray is not white_gray
 
     white_bgr = np.full((1000, 900, 3), 255, dtype=np.uint8)
-    out_bgr, steps_bgr = preprocess_image(white_bgr)
+    out_bgr, steps_bgr = preprocess_image(white_bgr, config={"grayscale": True})
     assert out_bgr.ndim == 2
     assert int(np.min(out_bgr)) == 255
     assert steps_bgr == ["grayscale"]
@@ -326,11 +358,11 @@ def test_blank_images_handled_safely() -> None:
 
 def test_blurry_image_triggers_sharpen_while_crisp_image_skips() -> None:
     crisp = _make_receipt_image(width=900, height=1100)
-    _, crisp_steps = preprocess_image(crisp)
+    _, crisp_steps = preprocess_image(crisp, config={"sharpen": True})
     assert "sharpen" not in crisp_steps
 
     blurred = cv2.GaussianBlur(crisp, (7, 7), 2.5)
-    sharpened, blur_steps = preprocess_image(blurred)
+    sharpened, blur_steps = preprocess_image(blurred, config={"sharpen": True})
     assert "sharpen" in blur_steps
     assert isinstance(sharpened, np.ndarray)
     assert sharpened.dtype == np.uint8

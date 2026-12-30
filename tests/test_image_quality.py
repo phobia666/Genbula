@@ -262,6 +262,7 @@ def test_preprocessing_quality_comparison_does_not_mutate_original() -> None:
 
     processed, steps, comparison = measure_preprocessing_quality(
         tilted_low_contrast,
+        config={"grayscale": True, "denoise": True, "clahe": True, "deskew": True, "threshold": True},
         page_number=1,
         source_path="tilted_receipt.png",
     )

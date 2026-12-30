@@ -479,3 +479,92 @@ def test_multiline_description_and_diagnostics_for_ambiguous_values() -> None:
     assert any("Ambiguous date" in note for note in diagnostics)
     assert any("Ambiguous 'total'" in note for note in diagnostics)
     assert any("Missing 'invoice_number'" in note for note in diagnostics)
+
+
+def test_tilted_table_row_reconstruction_and_compact_vat_label() -> None:
+    import math
+
+    angle = math.radians(8.0)
+    cos_a, sin_a = math.cos(angle), math.sin(angle)
+
+    def _rot_tok(text: str, x0: float, y0: float, x1: float, y1: float) -> OCRToken:
+        pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        rot = [[x * cos_a - y * sin_a, x * sin_a + y * cos_a] for x, y in pts]
+        return OCRToken(text=text, confidence=0.98, bbox=rot)
+
+    tokens = [
+        _rot_tok("Atlas Tool & Garden", 80, 40, 420, 62),
+        _rot_tok("Bill No: ATG-3142", 80, 80, 290, 100),
+        _rot_tok("CODE", 80, 120, 150, 138),
+        _rot_tok("DESCRIPTION", 200, 120, 340, 138),
+        _rot_tok("PRICE", 700, 120, 770, 138),
+        _rot_tok("AT-07", 80, 155, 145, 173),
+        _rot_tok("Pruning Shears", 200, 155, 380, 173),
+        _rot_tok("1", 560, 155, 580, 173),
+        _rot_tok("24.00", 700, 155, 770, 173),
+        _rot_tok("AT-19", 80, 190, 145, 208),
+        _rot_tok("Garden Gloves Pair", 200, 190, 420, 208),
+        _rot_tok("2", 560, 190, 580, 208),
+        _rot_tok("16.00", 700, 190, 770, 208),
+        _rot_tok("AT-44", 80, 225, 145, 243),
+        _rot_tok("Soil Moisture Meter", 200, 225, 420, 243),
+        _rot_tok("1", 560, 225, 580, 243),
+        _rot_tok("18.50", 700, 225, 770, 243),
+        _rot_tok("AT-61", 80, 260, 145, 278),
+        _rot_tok("Plant Food 1kg", 200, 260, 380, 278),
+        _rot_tok("1", 560, 260, 580, 278),
+        _rot_tok("11.50", 700, 260, 770, 278),
+        _rot_tok("AT-73", 80, 295, 145, 313),
+        _rot_tok("Watering Nozzle", 200, 295, 380, 313),
+        _rot_tok("1", 560, 295, 580, 313),
+        _rot_tok("14.00", 700, 295, 770, 313),
+        _rot_tok("Subtotal:", 480, 340, 590, 358),
+        _rot_tok("84.00", 700, 340, 770, 358),
+        _rot_tok("VAT20%", 480, 375, 590, 393),
+        _rot_tok("16.80", 700, 375, 770, 393),
+        _rot_tok("Total:", 480, 410, 570, 428),
+        _rot_tok("100.80", 700, 410, 775, 428),
+    ]
+    ocr_result = OCRResult(
+        page_number=1, raw_text="\n".join(t.text for t in tokens), tokens=tokens
+    )
+    result = extract_fields(ocr_result.raw_text, ocr_result=ocr_result)
+
+    assert result["merchant"] == "Atlas Tool & Garden"
+    assert result["invoice_number"] == "ATG-3142"
+    assert result["date"] is None
+    assert result["items"] == [
+        {"name": "Pruning Shears", "quantity": 1.0, "price": 24.0},
+        {"name": "Garden Gloves Pair", "quantity": 2.0, "price": 16.0},
+        {"name": "Soil Moisture Meter", "quantity": 1.0, "price": 18.5},
+        {"name": "Plant Food 1kg", "quantity": 1.0, "price": 11.5},
+        {"name": "Watering Nozzle", "quantity": 1.0, "price": 14.0},
+    ]
+    assert result["subtotal"] == 84.0
+    assert result["tax"] == 16.8
+    assert result["total"] == 100.8
+
+
+def test_bill_ocr_variant_and_lowercase_euro_misread_and_invalid_subtotal() -> None:
+    text = (
+        "Atlas Tool & Garden\n"
+        "Bi11 No: ATG-3142\n"
+        "AT-07  Pruning Shears  1  24.00\n"
+        "AT-19  Garden Gloves Pair  2  e16.00\n"
+        "AT-61  Plant Food 1kg  1  e11.50\n"
+        "Subtotal:  -684.00\n"
+        "VAT (20%):  e16.80\n"
+        "Total:  E100.80\n"
+    )
+    result = extract_fields(text)
+
+    assert result["invoice_number"] == "ATG-3142"
+    assert result["items"] == [
+        {"name": "Pruning Shears", "quantity": 1.0, "price": 24.0},
+        {"name": "Garden Gloves Pair", "quantity": 2.0, "price": 16.0},
+        {"name": "Plant Food 1kg", "quantity": 1.0, "price": 11.5},
+    ]
+    # Negative/corrupted OCR subtotal is safely left as None rather than guessed.
+    assert result["subtotal"] is None
+    assert result["tax"] == 16.8
+    assert result["total"] == 100.8

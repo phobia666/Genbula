@@ -94,6 +94,12 @@ The system **must** support two execution modes using the **same** OCR configura
    └──────────────────┘                 └───────────────────────┘
 ```
 
+### 3.3 Preprocessing & OCR Input-Selection Strategy
+- **Original Input Preservation (Implemented):** Raw files under `data/raw/` and loaded page arrays are never mutated. Preprocessing always operates on a copy, and Baseline mode passes the original image directly to OCR.
+- **Supported Preprocessing Stages (Implemented):** `resize` and `deskew` run by default in `DEFAULT_PREPROCESSING_CONFIG` to preserve anti-aliased strokes, currency symbols, decimal points, and small characters for PaddleOCR. `grayscale`, `denoise`, `sharpen`, `clahe`, and hard binarization (`adaptive_threshold` / `otsu_threshold`) remain available as opt-in configuration flags.
+- **Adaptive OCR Input Selection (Planned / Pending):** Selecting preprocessing stages dynamically per page using `ImageQualityMetrics` and OCR signals is **not yet implemented** (tracked under `M1-W2-06`).
+- **Original-Image Fallback (Planned / Pending):** Automatically falling back to the un-preprocessed original image when a preprocessed OCR pass degrades recognition confidence is **not yet implemented** (tracked under `M1-W2-06`).
+
 ---
 
 ## 4. Repository & Folder Structure
@@ -288,6 +294,7 @@ Both `baseline` and `improved` modes are evaluated on the **exact same** set of 
    - **Document-Level Exact-Match Accuracy:** Percentage of documents where **all** 7 top-level fields match ground truth.
    - **Missing Field Detection:** Count and rate of fields where ground truth is non-null but prediction is `null` or `[]`.
    - **Baseline vs. Improved Delta:** `improved_accuracy - baseline_accuracy` per field and exact-match.
+   - **Category-Wise Breakdown (Planned / Pending):** Reporting exact-match, field accuracy, and missing-field rate separately for `clean`, `noisy`, and `difficult` subsets (tracked under `M1-W2-06`).
 3. **Repeatable Reports:** Exported to `data/outputs/evaluation_<mode>.json`, `data/outputs/comparison_report.json`, and `data/outputs/field_summary.csv` via `pandas`.
 
 ---

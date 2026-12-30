@@ -17,7 +17,7 @@ from veridoc.schemas import OCRResult
 logger = logging.getLogger(__name__)
 
 _CURRENCY_PREFIX = (
-    r"(?:₹|Rs\.?|INR|USD|EUR|GBP|CAD|AUD|\$|€|£|<|E(?=\d+[.,]\d{2}\b))"
+    r"(?:₹|Rs\.?|INR|USD|EUR|GBP|CAD|AUD|\$|€|£|<|[Ee](?=\d+[.,]\d{2}\b))"
 )
 _NUM_CHAR = r"[0-9OoIlS]"
 _AMOUNT_CORE = (
@@ -48,14 +48,14 @@ _NON_MERCHANT_LINE_RE = re.compile(
 )
 
 _INVOICE_NUMBER_RE = re.compile(
-    r"\b(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{2}l|bill|receipt|rcpt|order|doc|ref(?:erence)?)"
+    r"\b(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{3}|receipt|rcpt|order|doc|ref(?:erence)?)"
     r"(?:\s*(?:no\.?|num(?:ber)?|id|#))?\s*[:\-=#.]+\s*"
     r"(?P<inv>[A-Za-z0-9][A-Za-z0-9\-/_]{1,31})\b",
     re.IGNORECASE,
 )
 _INVOICE_NUMBER_SPACED_RE = re.compile(
     r"\b(?:"
-    r"(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{2}l|bill|receipt|rcpt|order|doc|ref(?:erence)?)"
+    r"(?:tax\s+invoice|inv[o0]j?ce|invoice|inv\.?|b[il1]{3}|receipt|rcpt|order|doc|ref(?:erence)?)"
     r"\s+(?:no\.?|num(?:ber)?|id|#)"
     r"|inv\.?"
     r")\s+"
@@ -105,7 +105,7 @@ _SUBTOTAL_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 _TAX_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
-        rf"\b(?:total\s+tax|sales\s+tax|tax|vat|gst|igst)\b"
+        rf"\b(?:total\s+tax|sales\s+tax|tax|vat|gst|igst)"
         rf"(?:\s*\(?\s*\d+(?:\.\d+)?\s*%\s*\)?)?\s*[:\-=.,;]*\s*{_AMOUNT_PATTERN}"
         rf"{_TRAILING_SUMMARY_TAIL}",
         re.IGNORECASE,
@@ -506,8 +506,8 @@ def extract_total(lines: list[str]) -> Optional[float]:
 _ITEM_EXCLUDE_RE = re.compile(
     r"(?:\b(?:sub[\s\-]*total|grand\s+total|total|net\s+amount|taxable|"
     r"amount\s+payable|amount\s+due|balance|change|cash|card|upi|paid|"
-    r"discount|round(?:ing|\s+off)|gstin|gst|cgst|sgst|igst|vat|sales\s+tax|"
-    r"tax|invoice|inv\.?\s*(?:no|#)|bill\s*(?:no|#)|receipt|rcpt|order\s*(?:no|id|#)|"
+    r"discount|round(?:ing|\s+off)|gstin|(?:gst|cgst|sgst|igst|vat|tax)\d*%?|"
+    r"sales\s+tax|invoice|inv\.?\s*(?:no|#)|bill\s*(?:no|#)|receipt|rcpt|order\s*(?:no|id|#)|"
     r"date|dated|time|phone|ph|tel|mob|mobile|email|pan|tin|pin|pincode|zip|"
     r"address|addr|www|http|thank\s+you|welcome|cashier|customer|payment|"
     r"qty\s+rate|item\s+qty|description\s+qty|particulars|sr\.?\s*no|sl\.?\s*no)\b|@)",
@@ -684,14 +684,45 @@ def _extract_columnar_items(lines: list[str]) -> Optional[list[dict[str, Any]]]:
     return items if items else None
 
 
+def _estimate_token_tilt_angle(ocr_result: OCRResult) -> float:
+    """Estimate document tilt angle (radians) from wide OCR polygon top edges."""
+    angles: list[float] = []
+    for token in ocr_result.tokens:
+        bbox = token.bbox
+        if not bbox or len(bbox) < 2:
+            continue
+        dx = float(bbox[1][0]) - float(bbox[0][0])
+        dy = float(bbox[1][1]) - float(bbox[0][1])
+        edge_len = math.hypot(dx, dy)
+        if edge_len < 40.0 or dx <= 0:
+            continue
+        angle = math.atan2(dy, dx)
+        if abs(angle) <= math.radians(35.0):
+            angles.append(angle)
+    if not angles:
+        return 0.0
+    angles.sort()
+    median_angle = angles[len(angles) // 2]
+    # Ignore negligible jitter (< 1 degree) so straight scans stay exact.
+    if abs(median_angle) < math.radians(1.0):
+        return 0.0
+    return median_angle
+
+
 def _reconstruct_rows_from_tokens(ocr_result: Optional[OCRResult]) -> Optional[list[str]]:
     """Group OCR tokens with bounding boxes into left-to-right visual rows.
 
-    Returns None when ocr_result is missing or tokens lack valid 2D bboxes,
-    allowing callers to fall back to raw line order.
+    Compensates for document rotation using the median angle of wide token
+    polygons before clustering rows, so tilted Baseline scans keep descriptions,
+    quantities, and prices aligned. Returns None when ocr_result is missing or
+    tokens lack valid 2D bboxes, allowing callers to fall back to raw line order.
     """
     if ocr_result is None or not ocr_result.tokens:
         return None
+
+    tilt = _estimate_token_tilt_angle(ocr_result)
+    cos_t = math.cos(-tilt)
+    sin_t = math.sin(-tilt)
 
     positioned: list[tuple[float, float, float, str]] = []
     heights: list[float] = []
@@ -701,11 +732,22 @@ def _reconstruct_rows_from_tokens(ocr_result: Optional[OCRResult]) -> Optional[l
             continue
         if not token.bbox or len(token.bbox) < 2:
             return None
-        ys = [pt[1] for pt in token.bbox]
         xs = [pt[0] for pt in token.bbox]
-        y_center = (min(ys) + max(ys)) / 2.0
-        height = max(1.0, max(ys) - min(ys))
-        positioned.append((y_center, min(xs), height, text))
+        ys = [pt[1] for pt in token.bbox]
+        cx = (min(xs) + max(xs)) / 2.0
+        cy = (min(ys) + max(ys)) / 2.0
+        rot_x = cx * cos_t - cy * sin_t
+        rot_y = cx * sin_t + cy * cos_t
+        # Use rotated polygon height when tilted so row tolerance stays tight.
+        if tilt != 0.0:
+            rot_ys = [pt[0] * sin_t + pt[1] * cos_t for pt in token.bbox]
+            height = max(1.0, max(rot_ys) - min(rot_ys))
+            rot_xs = [pt[0] * cos_t - pt[1] * sin_t for pt in token.bbox]
+            x_left = min(rot_xs)
+        else:
+            height = max(1.0, max(ys) - min(ys))
+            x_left = min(xs)
+        positioned.append((rot_y, x_left, height, text))
         heights.append(height)
 
     if not positioned:
@@ -719,12 +761,12 @@ def _reconstruct_rows_from_tokens(ocr_result: Optional[OCRResult]) -> Optional[l
     rows: list[list[tuple[float, float, str]]] = []
     row_centers: list[float] = []
 
-    for y_center, x_min, _, text in positioned:
+    for y_center, x_left, _, text in positioned:
         if rows and abs(y_center - row_centers[-1]) <= row_threshold:
-            rows[-1].append((x_min, y_center, text))
+            rows[-1].append((x_left, y_center, text))
             row_centers[-1] = sum(entry[1] for entry in rows[-1]) / len(rows[-1])
         else:
-            rows.append([(x_min, y_center, text)])
+            rows.append([(x_left, y_center, text)])
             row_centers.append(y_center)
 
     reconstructed: list[str] = []
